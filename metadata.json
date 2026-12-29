@@ -1,6 +1,0 @@
-{
-  "name": "BatteryPilot – Smart Battery Health Monitor",
-  "description": "Native Kotlin & Jetpack Compose Android Studio project for BatteryPilot, with interactive source explorer, formula lab, build guide, and one-click ZIP export.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
