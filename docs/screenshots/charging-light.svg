@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 720" width="360" height="720">
+  <rect width="360" height="720" rx="28" fill="#F8FAFC"/>
+  <rect x="16" y="16" width="328" height="688" rx="20" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="36" y="58" fill="#0F172A" font-family="system-ui, sans-serif" font-size="22" font-weight="700">Smart Charging</text>
+  <text x="36" y="78" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">UI Layout Preview · Light Theme</text>
+  <rect x="32" y="102" width="296" height="148" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="48" y="130" fill="#0F172A" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Live Charge Session</text>
+  <rect x="48" y="148" width="264" height="8" rx="4" fill="#E2E8F0"/>
+  <rect x="48" y="148" width="184" height="8" rx="4" fill="#0F766E"/>
+  <text x="48" y="182" fill="#475569" font-family="system-ui, sans-serif" font-size="12">Current · Power · Temp · Time to Full</text>
+  <text x="48" y="212" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">Live notification active when background service is on</text>
+  <rect x="32" y="266" width="296" height="120" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="48" y="294" fill="#0F172A" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Repeating Charge-Limit Alarm</text>
+  <text x="48" y="320" fill="#475569" font-family="system-ui, sans-serif" font-size="12">Repeats every 5 min at target (70% – 100%)</text>
+  <text x="48" y="352" fill="#0F766E" font-family="system-ui, sans-serif" font-size="12" font-weight="600">[Snooze 10m]   [Dismiss]</text>
+  <rect x="32" y="402" width="296" height="200" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="48" y="430" fill="#0F172A" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Charger &amp; Cable Comparison</text>
+  <text x="48" y="460" fill="#475569" font-family="system-ui, sans-serif" font-size="12">Test &amp; compare adapters and cables by</text>
+  <text x="48" y="480" fill="#475569" font-family="system-ui, sans-serif" font-size="12">average power (W), peak mA, and ΔT (°C)</text>
+  <rect x="48" y="508" width="264" height="36" rx="8" fill="#0F766E"/>
+  <text x="180" y="531" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Start Comparison Test</text>
+  <text x="180" y="666" text-anchor="middle" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">Home · Health · Charging · Stats · Settings</text>
+</svg>

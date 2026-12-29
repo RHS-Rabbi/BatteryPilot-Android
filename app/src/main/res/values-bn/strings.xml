@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BatteryPilot</string>
+    <string name="dashboard_subtitle">স্মার্ট ব্যাটারি হেলথ মনিটর</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_health">হেলথ</string>
+    <string name="nav_charging">চার্জিং</string>
+    <string name="nav_statistics">পরিসংখ্যান</string>
+    <string name="nav_settings">সেটিংস</string>
+    <string name="nav_diagnosis">ডায়াগনোসিস</string>
+
+    <!-- Status -->
+    <string name="status_charging">চার্জ হচ্ছে</string>
+    <string name="status_discharging">ডিসচার্জ হচ্ছে</string>
+    <string name="status_full">সম্পূর্ণ চার্জ</string>
+    <string name="status_not_charging">চার্জ হচ্ছে না</string>
+    <string name="status_unknown">অজানা</string>
+
+    <!-- Source tags -->
+    <string name="source_measured">পরিমাপকৃত</string>
+    <string name="source_estimated">আনুমানিক</string>
+    <string name="source_manual">ম্যানুয়াল</string>
+
+    <!-- Sections -->
+    <string name="section_live_telemetry">লাইভ ব্যাটারি তথ্য</string>
+    <string name="section_health_summary">ব্যাটারি হেলথ সারসংক্ষেপ</string>
+    <string name="section_recent_session">সাম্প্রতিক চার্জিং সেশন</string>
+    <string name="section_design_capacity_config">ডিজাইন ক্যাপাসিটি কনফিগারেশন</string>
+    <string name="section_capacity_history">ব্যাটারি ক্যাপাসিটি ইতিহাস</string>
+    <string name="section_cycle_tracker">ব্যাটারি সাইকেল ট্র্যাকার</string>
+    <string name="section_charging_alerts">চার্জিং লেভেল অ্যালার্ট</string>
+    <string name="section_session_history">চার্জিং সেশন ইতিহাস</string>
+    <string name="section_drain_analyzer">ব্যাটারি ড্রেইন বিশ্লেষক</string>
+    <string name="section_temperature_monitor">ব্যাটারি তাপমাত্রা মনিটর</string>
+    <string name="section_overnight_test">রাত্রিকালীন ড্রেইন টেস্ট</string>
+    <string name="section_diagnosis_findings">ব্যাটারি ডায়াগনোসিস ও পরামর্শ</string>
+
+    <!-- Labels -->
+    <string name="label_temperature">ব্যাটারি তাপমাত্রা</string>
+    <string name="label_voltage">ব্যাটারি ভোল্টেজ</string>
+    <string name="label_current">ব্যাটারি কারেন্ট</string>
+    <string name="label_power">আনুমানিক পাওয়ার</string>
+    <string name="label_technology">ব্যাটারি প্রযুক্তি</string>
+    <string name="label_cycle_count_hw">হার্ডওয়্যার সাইকেল কাউন্ট</string>
+    <string name="label_health_estimate">ব্যাটারি হেলথ অনুমান</string>
+    <string name="label_health_percent">হেলথ শতাংশ</string>
+    <string name="label_estimated_capacity">আনুমানিক পূর্ণ ক্যাপাসিটি</string>
+    <string name="label_design_capacity">ডিজাইন ক্যাপাসিটি</string>
+    <string name="label_remaining_capacity">আনুমানিক অবশিষ্ট ক্যাপাসিটি</string>
+    <string name="label_degradation">আনুমানিক ক্ষয়</string>
+    <string name="label_sessions_analyzed">যোগ্য সেশন</string>
+    <string name="label_avg_power">গড় চার্জিং পাওয়ার</string>
+
+    <!-- Screen Titles -->
+    <string name="health_title">ব্যাটারি হেলথ</string>
+    <string name="charging_title">স্মার্ট চার্জিং</string>
+    <string name="statistics_title">ব্যাটারি পরিসংখ্যান</string>
+    <string name="diagnosis_title">ডায়াগনোসিস ও ড্রেইন</string>
+    <string name="settings_title">সেটিংস</string>
+
+    <!-- Actions -->
+    <string name="action_refresh">রিফ্রেশ</string>
+    <string name="action_save">সংরক্ষণ</string>
+    <string name="action_open_health">হেলথ বিস্তারিত দেখুন</string>
+    <string name="action_start_overnight_test">ওভারনাইট ড্রেইন টেস্ট শুরু করুন</string>
+    <string name="action_stop_overnight_test">টেস্ট থামান ও ফলাফল দেখুন</string>
+
+    <!-- Empty states -->
+    <string name="empty_charging_sessions">এখনও কোনো চার্জিং সেশন সংরক্ষিত হয়নি। ট্র্যাকিং শুরু করতে চার্জার সংযোগ করুন।</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_charging_title">চার্জিং অ্যালার্ট</string>
+    <string name="notif_channel_charging_desc">ব্যাটারি নির্ধারিত শতাংশে পৌঁছালে বিজ্ঞপ্তি পাঠানো হয়।</string>
+    <string name="notif_channel_safety_title">ব্যাটারি নিরাপত্তা সতর্কতা</string>
+    <string name="notif_channel_safety_desc">উচ্চ তাপমাত্রা, লো ব্যাটারি ও অস্বাভাবিক ড্রেইন সতর্কতা।</string>
+
+    <!-- Widgets -->
+    <string name="widget_percentage_name">ব্যাটারি শতাংশ</string>
+    <string name="widget_percentage_desc">বর্তমান ব্যাটারি লেভেল ও চার্জিং অবস্থা দেখায়।</string>
+    <string name="widget_temperature_name">ব্যাটারি তাপমাত্রা</string>
+    <string name="widget_temperature_desc">ব্যাটারি তাপমাত্রা ও ভোল্টেজ দেখায়।</string>
+    <string name="widget_charging_name">চার্জিং স্ট্যাটাস</string>
+    <string name="widget_charging_desc">চার্জিং অবস্থা ও আনুমানিক পাওয়ার দেখায়।</string>
+    <string name="widget_health_name">ব্যাটারি হেলথ</string>
+    <string name="widget_health_desc">সিস্টেম ব্যাটারি হেলথ ও প্রযুক্তি দেখায়।</string>
+</resources>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 720" width="360" height="720">
+  <rect width="360" height="720" rx="28" fill="#000000"/>
+  <rect x="16" y="16" width="328" height="688" rx="20" fill="#0A0A0A" stroke="#1F2937"/>
+  <text x="36" y="58" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="22" font-weight="700">BatteryPilot</text>
+  <text x="36" y="78" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">UI Layout Preview · AMOLED Black Theme</text>
+  <circle cx="180" cy="210" r="88" fill="none" stroke="#1E293B" stroke-width="12"/>
+  <path d="M 180 122 A 88 88 0 1 1 104 254" fill="none" stroke="#5EEAD4" stroke-width="12" stroke-linecap="round"/>
+  <clipPath id="waveClip"><circle cx="180" cy="210" r="74"/></clipPath>
+  <path d="M 100 220 Q 140 205 180 220 T 260 220 L 260 300 L 100 300 Z" fill="#5EEAD4" fill-opacity="0.22" clip-path="url(#waveClip)"/>
+  <text x="180" y="212" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="38" font-weight="700">--%</text>
+  <text x="180" y="236" text-anchor="middle" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Liquid wave while charging</text>
+  <rect x="32" y="328" width="296" height="176" rx="14" fill="#111827" stroke="#1F2937"/>
+  <text x="48" y="356" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Live Battery Data</text>
+  <text x="48" y="388" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Temperature</text><text x="312" y="388" text-anchor="end" fill="#F8FAFC" font-family="monospace" font-size="12">Measured</text>
+  <text x="48" y="418" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Current / Power</text><text x="312" y="418" text-anchor="end" fill="#F8FAFC" font-family="monospace" font-size="12">Auto / Calibrated</text>
+  <text x="48" y="448" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Voltage</text><text x="312" y="448" text-anchor="end" fill="#F8FAFC" font-family="monospace" font-size="12">Measured</text>
+  <text x="48" y="478" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Cycle Count (OS)</text><text x="312" y="478" text-anchor="end" fill="#94A3B8" font-family="monospace" font-size="12">Android 14+ / N/A</text>
+  <rect x="32" y="520" width="296" height="100" rx="14" fill="#111827" stroke="#1F2937"/>
+  <text x="48" y="548" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Battery Health Summary</text>
+  <text x="48" y="578" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Estimated Full Capacity &amp; Confidence</text>
+  <text x="48" y="600" fill="#5EEAD4" font-family="system-ui, sans-serif" font-size="11">All values read on device via BatteryManager</text>
+  <text x="180" y="666" text-anchor="middle" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">Home · Health · Charging · Stats · Settings</text>
+</svg>
