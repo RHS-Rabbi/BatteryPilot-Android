@@ -336,7 +336,7 @@ private fun HealthScreenPreview() {
                 estimatedCapacitySource = DataSourceTag.ESTIMATED,
                 healthPercent = 89.6,
                 remainingCapacityMah = 3490.0,
-                confidence = ConfidenceLevel.HIGH_CONFIDENCE,
+                confidence = ConfidenceLevel.HIGH,
                 validSessionCount = 14,
                 totalAnalyzedDeltaPercent = 640,
                 degradationPercent = 10.4,

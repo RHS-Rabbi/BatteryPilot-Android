@@ -389,7 +389,7 @@ private fun DashboardScreenPreview() {
                 estimatedCapacitySource = DataSourceTag.ESTIMATED,
                 healthPercent = 89.2,
                 remainingCapacityMah = 3478.0,
-                confidence = ConfidenceLevel.MEDIUM_CONFIDENCE,
+                confidence = ConfidenceLevel.MEDIUM,
                 validSessionCount = 6,
                 totalAnalyzedDeltaPercent = 290,
                 degradationPercent = 10.8,
