@@ -4,15 +4,16 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.core.os.LocaleListCompat
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.batterypilot.app.domain.model.ThemeMode
-import com.batterypilot.app.domain.model.UserPreferences
 import com.batterypilot.app.presentation.components.LocalAnimationsActive
 import com.batterypilot.app.presentation.components.rememberAreAnimationsAllowed
 import com.batterypilot.app.presentation.navigation.BatteryPilotRoot
@@ -28,29 +29,36 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         setContent {
+            // Use null initialValue so we wait for real DataStore state instead of flashing
+            // default English / Onboarding on startup or after Activity recreation.
             val prefs by app.container.preferencesRepository.preferences
-                .collectAsStateWithLifecycle(initialValue = UserPreferences())
+                .collectAsStateWithLifecycle(initialValue = null)
 
-            LaunchedEffect(prefs.language) {
-                val targetLocales = LocaleListCompat.forLanguageTags(prefs.language.tag)
-                if (AppCompatDelegate.getApplicationLocales() != targetLocales) {
-                    AppCompatDelegate.setApplicationLocales(targetLocales)
+            val loadedPrefs = prefs
+            if (loadedPrefs == null) {
+                BatteryPilotTheme(darkTheme = isSystemInDarkTheme(), amoledBlack = false) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                    )
                 }
+                return@setContent
             }
 
-            val darkTheme = when (prefs.themeMode) {
+            val darkTheme = when (loadedPrefs.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.DARK, ThemeMode.AMOLED -> true
                 ThemeMode.LIGHT -> false
             }
-            val amoled = prefs.themeMode == ThemeMode.AMOLED
-            val animationsAllowed = rememberAreAnimationsAllowed(prefs.animationsEnabled)
+            val amoled = loadedPrefs.themeMode == ThemeMode.AMOLED
+            val animationsAllowed = rememberAreAnimationsAllowed(loadedPrefs.animationsEnabled)
 
             CompositionLocalProvider(LocalAnimationsActive provides animationsAllowed) {
                 BatteryPilotTheme(darkTheme = darkTheme, amoledBlack = amoled) {
                     BatteryPilotRoot(
                         container = app.container,
-                        showOnboarding = !prefs.onboardingCompleted
+                        showOnboarding = !loadedPrefs.onboardingCompleted
                     )
                 }
             }

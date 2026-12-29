@@ -24,10 +24,18 @@ A free, privacy-first, offline-first native Android application built with **Kot
 Get the latest signed universal APK from **GitHub Releases**:
 - `https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases/latest`
 
-### Install Steps
-1. Download `BatteryPilot-vX.Y.Z-universal.apk` on your Android phone (Android 8.0+).
-2. Tap the APK file and allow **"Install unknown apps"** when prompted.
-3. Launch BatteryPilot and follow the onboarding screen (privacy overview, optional background monitoring service, and OEM battery optimization guide).
+### How to Install on Your Android Phone (Step by Step)
+1. **Download the APK**: Open the [GitHub Releases](https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases/latest) page on your phone's browser and tap `BatteryPilot-vX.Y.Z-universal.apk` to download it (if you downloaded a `.zip` from **Actions** instead, extract it first in your File Manager).
+2. **Open the File**: Pull down the notification shade or open **Files / File Manager → Downloads**, then tap the `.apk` file.
+3. **Allow Unknown Apps**: If Android shows *"For your security, your phone isn't allowed to install unknown apps from this source"*, tap **Settings**, turn on **Allow from this source** for your browser/file manager, then go back and tap **Install**.
+4. **Play Protect Notice**: Because BatteryPilot is sideloaded directly from GitHub rather than the Play Store, Google Play Protect may ask you to confirm. Tap **More details → Install anyway** if you downloaded it from the official GitHub Releases page.
+5. **First-Launch Setup**:
+   - Open **BatteryPilot** from your home screen or app drawer.
+   - Allow **Notifications** (Android 13+) if you want charging alerts, the repeating charge-limit alarm, or the live notification.
+   - Enable the optional **Live Background Service** if you want reliable charging alerts and screen-on/off drain tracking.
+   - Follow the on-screen **OEM Battery Optimization Guide** for your phone brand so alerts are not paused.
+6. **Updating Later**: Download the newer signed APK from GitHub Releases and install it right over the existing app — your saved local data stays intact.
+   *(Tip: After installing, you can turn **Allow from this source** back off for extra security.)*
 
 ### Key Features
 - **Optional Event-Driven Foreground Service**: Quiet persistent notification showing live **mA, W, and temperature** with **zero wake locks** and **zero polling**. On Android 8+, charging alerts and screen-on/off tracking may be unreliable when this service is turned off.
@@ -72,10 +80,18 @@ Released under the [MIT License](LICENSE).
 **GitHub Releases** থেকে সর্বশেষ সাইন করা ইউনিভার্সাল APK ডাউনলোড করুন:
 - `https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases/latest`
 
-### ইনস্টল করার নিয়ম
-1. আপনার Android ফোনে (Android 8.0+) `BatteryPilot-vX.Y.Z-universal.apk` ডাউনলোড করুন।
-2. APK ফাইলটিতে ট্যাপ করুন এবং প্রয়োজন হলে **"Install unknown apps"** অনুমতি দিন।
-3. অ্যাপ ওপেন করে অনবোর্ডিং গাইড অনুসরণ করুন (প্রাইভেসি তথ্য, ঐচ্ছিক ব্যাকগ্রাউন্ড মনিটরিং সার্ভিস ও ফোনের ব্র্যান্ড অনুযায়ী ব্যাটারি অপটিমাইজেশন নির্দেশিকা)।
+### ফোনে কীভাবে ইনস্টল করবেন (ধাপে ধাপে নিয়ম)
+1. **APK ডাউনলোড করুন**: ফোনের ব্রাউজার থেকে **GitHub Releases** পেজে যান (`https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases/latest`) এবং `BatteryPilot-vX.Y.Z-universal.apk` ফাইলটিতে ট্যাপ করে ডাউনলোড করুন। *(যদি **Actions** থেকে `.zip` ফাইল নামান, তাহলে আগে File Manager দিয়ে Extract/Unzip করে নিন।)*
+2. **ফাইল ওপেন করুন**: নোটিফিকেশন বার অথবা **Files / File Manager → Downloads** ফোল্ডারে গিয়ে ডাউনলোড করা `.apk` ফাইলটিতে ট্যাপ করুন।
+3. **Unknown Apps অনুমতি দিন**: যদি *"Install unknown apps"* বা নিরাপত্তার মেসেজ দেখায়, তাহলে **Settings**-এ ট্যাপ করে আপনার ব্রাউজার/ফাইল ম্যানেজারের জন্য **Allow from this source** চালু করুন, তারপর পেছনে ফিরে **Install** চাপুন।
+4. **Play Protect মেসেজ এলে**: অ্যাপটি Play Store-এর বাইরে থেকে ইনস্টল করা হচ্ছে বলে Google Play Protect সতর্কতা দেখাতে পারে। আপনি অফিসিয়াল GitHub Releases থেকে ডাউনলোড করে থাকলে **More details → Install anyway**-এ ট্যাপ করুন।
+5. **প্রথমবার ওপেন ও সেটআপ**:
+   - হোম স্ক্রিন বা অ্যাপ ড্রয়ার থেকে **BatteryPilot** ওপেন করুন।
+   - চার্জিং অ্যালার্ট, রিপিটিং চার্জ-লিমিট অ্যালার্ম ও লাইভ নোটিফিকেশনের জন্য **Notifications** (Android 13+) অনুমতি দিন।
+   - নির্ভরযোগ্য চার্জিং অ্যালার্ট ও screen-on/off ড্রেইন ট্র্যাকিং চাইলে ঐচ্ছিক **Live Background Service** চালু করুন।
+   - আপনার ফোনের ব্র্যান্ড অনুযায়ী অনবোর্ডিংয়ে দেখানো **Battery Optimization Guide** অনুসরণ করুন যাতে ব্যাকগ্রাউন্ডে অ্যালার্ট বন্ধ না হয়।
+6. **পরে আপডেট করার নিয়ম**: নতুন ভার্সনের সাইন করা APK ডাউনলোড করে আগের অ্যাপের ওপরেই সরাসরি ইনস্টল করুন—আপনার পুরোনো সব ডেটা ঠিক থাকবে।
+   *(টিপস: ইনস্টল শেষ হলে নিরাপত্তার জন্য চাইলে **Allow from this source** আবার বন্ধ করে দিতে পারেন।)*
 
 ### প্রধান ফিচারসমূহ
 - **ঐচ্ছিক ব্যাকগ্রাউন্ড মনিটরিং সার্ভিস**: কোনো wake lock বা polling ছাড়াই শান্ত স্থায়ী নোটিফিকেশনে লাইভ **mA, W ও তাপমাত্রা** দেখায়। এটি বন্ধ থাকলে Android 8+ ফোনে চার্জিং অ্যালার্ট ও screen-on/off ড্রেইন ট্র্যাকিং নির্ভরযোগ্য নাও হতে পারে।

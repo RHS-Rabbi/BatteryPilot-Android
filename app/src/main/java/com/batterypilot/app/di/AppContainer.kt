@@ -20,6 +20,7 @@ import com.batterypilot.app.domain.usecase.RunDiagnosisUseCase
 import com.batterypilot.app.service.battery.AppUsageReader
 import com.batterypilot.app.service.battery.BatteryManagerReader
 import com.batterypilot.app.service.battery.DeviceCapabilityDetector
+import com.batterypilot.app.service.battery.DeviceInfoReader
 import com.batterypilot.app.service.monitoring.BatteryCleanupWorker
 import com.batterypilot.app.service.monitoring.BatteryEventMonitor
 import com.batterypilot.app.service.notification.BatteryAlertEvaluator
@@ -35,6 +36,7 @@ class AppContainer(private val context: Context) {
 
     val batteryManagerReader: BatteryManagerReader by lazy { BatteryManagerReader(context) }
     val deviceCapabilityDetector: DeviceCapabilityDetector by lazy { DeviceCapabilityDetector(context) }
+    val deviceInfoReader: DeviceInfoReader by lazy { DeviceInfoReader(context) }
     val appUsageReader: AppUsageReader by lazy { AppUsageReader(context) }
 
     val notificationHelper: BatteryNotificationHelper by lazy { BatteryNotificationHelper(context) }

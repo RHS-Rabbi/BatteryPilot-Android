@@ -14,8 +14,10 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,26 +40,28 @@ import com.batterypilot.app.presentation.health.HealthScreen
 import com.batterypilot.app.presentation.onboarding.OnboardingScreen
 import com.batterypilot.app.presentation.settings.SettingsScreen
 import com.batterypilot.app.presentation.statistics.StatisticsScreen
+import com.batterypilot.app.presentation.theme.LocalBpColors
 
 sealed class Screen(
     val route: String,
     @StringRes val labelRes: Int,
+    val fallbackLabel: String,
     val icon: ImageVector? = null
 ) {
-    data object Onboarding : Screen("onboarding", R.string.app_name)
-    data object Home : Screen("home", R.string.nav_home, Icons.Outlined.Home)
-    data object Health : Screen("health", R.string.nav_health, Icons.Outlined.FavoriteBorder)
-    data object Charging : Screen("charging", R.string.nav_charging, Icons.Outlined.BatteryChargingFull)
-    data object Statistics : Screen("statistics", R.string.nav_statistics, Icons.Outlined.Analytics)
-    data object Settings : Screen("settings", R.string.nav_settings, Icons.Outlined.Settings)
-    data object Diagnosis : Screen("diagnosis", R.string.nav_diagnosis)
+    data object Onboarding : Screen("onboarding", R.string.app_name, "BatteryPilot")
+    data object Home : Screen("home", R.string.nav_home, "Home", Icons.Outlined.Home)
+    data object Health : Screen("health", R.string.nav_health, "Health", Icons.Outlined.FavoriteBorder)
+    data object Charging : Screen("charging", R.string.nav_charging, "Charging", Icons.Outlined.BatteryChargingFull)
+    data object Stats : Screen("statistics", R.string.nav_statistics, "Stats", Icons.Outlined.Analytics)
+    data object Settings : Screen("settings", R.string.nav_settings, "Settings", Icons.Outlined.Settings)
+    data object Diagnosis : Screen("diagnosis", R.string.nav_diagnosis, "Diagnosis")
 }
 
 private val bottomTabs = listOf(
     Screen.Home,
     Screen.Health,
     Screen.Charging,
-    Screen.Statistics,
+    Screen.Stats,
     Screen.Settings
 )
 
@@ -70,11 +74,13 @@ fun BatteryPilotRoot(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val animationsActive = LocalAnimationsActive.current
+    val bpColors = LocalBpColors.current
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (bottomTabs.any { it.route == currentRoute }) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     bottomTabs.forEach { tab ->
                         val selected = currentRoute == tab.route
                         NavigationBarItem(
@@ -87,7 +93,14 @@ fun BatteryPilotRoot(
                                 }
                             },
                             icon = { tab.icon?.let { Icon(it, contentDescription = null) } },
-                            label = { Text(stringResource(tab.labelRes)) }
+                            label = { Text(stringResource(tab.labelRes)) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = bpColors.accentGreen,
+                                selectedTextColor = bpColors.accentGreen,
+                                indicatorColor = bpColors.navSelectedPill,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
                     }
                 }
@@ -117,12 +130,12 @@ fun BatteryPilotRoot(
                     onNavigateToHealth = { navController.navigate(Screen.Health.route) },
                     onNavigateToCharging = { navController.navigate(Screen.Charging.route) },
                     onNavigateToDiagnosis = { navController.navigate(Screen.Diagnosis.route) },
-                    onNavigateToStatistics = { navController.navigate(Screen.Statistics.route) }
+                    onNavigateToStatistics = { navController.navigate(Screen.Stats.route) }
                 )
             }
             composable(Screen.Health.route) { HealthScreen(container = container) }
             composable(Screen.Charging.route) { ChargingScreen(container = container) }
-            composable(Screen.Statistics.route) { StatisticsScreen(container = container) }
+            composable(Screen.Stats.route) { StatisticsScreen(container = container) }
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     container = container,
