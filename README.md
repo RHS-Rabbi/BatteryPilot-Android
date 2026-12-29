@@ -1,100 +1,20 @@
-# BatteryPilot – Smart Battery Health Monitor
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-[English](#english) · [বাংলা](#বাংলা)
+# Run and deploy your AI Studio app
 
-A free, privacy-first, offline-first native Android application built with **Kotlin**, **Jetpack Compose**, **Material Design 3**, **Room**, **DataStore**, and **WorkManager**. Supports **Android 8.0+ (API 26+)** across all screen sizes and CPU architectures (universal APK).
+This contains everything you need to run your app locally.
 
----
+View your app in AI Studio: https://ai.studio/apps/5157d8c3-27c3-4428-94c5-182e1cd433d2
 
-## Layout Previews
+## Run Locally
 
-<p align="center">
-  <img src="docs/screenshots/dashboard-amoled.svg" alt="BatteryPilot AMOLED Black Dashboard Layout Preview" width="260" />
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/charging-light.svg" alt="BatteryPilot Smart Charging Layout Preview" width="260" />
-</p>
+**Prerequisites:**  Node.js
 
-*(Vector UI layout previews — replace with real device PNG screenshots after tagging your first release.)*
 
----
-
-## English
-
-### Download
-Get the latest signed universal APK from **GitHub Releases**:
-- `https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases/latest`
-
-### Install Steps
-1. Download `BatteryPilot-vX.Y.Z-universal.apk` on your Android phone (Android 8.0+).
-2. Tap the APK file and allow **"Install unknown apps"** when prompted.
-3. Launch BatteryPilot and follow the onboarding screen (privacy overview, optional background monitoring service, and OEM battery optimization guide).
-
-### Key Features
-- **Optional Event-Driven Foreground Service**: Quiet persistent notification showing live **mA, W, and temperature** with **zero wake locks** and **zero polling**. On Android 8+, charging alerts and screen-on/off tracking may be unreliable when this service is turned off.
-- **Universal Device Compatibility**: `minSdk 26`, universal APK, all screen sizes. Shows **hardware cycle count only where the OS provides it (Android 14+)** and `"Not available"` for missing data. Auto-detects current unit (µA/mA) and sign polarity, with manual calibration in **Settings**.
-- **Charger & Cable Comparison Test**: Record and compare adapters/cables by average power (W), peak current (mA), and temperature rise (ΔT °C).
-- **Deep Sleep % & Overnight Drain Test**: Uses real kernel timers (`elapsedRealtime` vs `uptimeMillis`) to report Deep Sleep %.
-- **Repeating Charge-Limit Alarm**: Configurable alarm with **Snooze 10m** and **Dismiss** actions directly on the notification.
-- **Quick Settings Tile & 4 Widgets**: Instant battery %, temperature, and charging status from Quick Settings or Home Screen.
-- **Optional Screen-Time View**: Uses Usage Access (`UsageStatsManager`) strictly for foreground screen time — **never** shows per-app battery consumption.
-- **Themes & Lifecycle-Aware Animations**: Light, Dark, and **AMOLED Black** themes; gentle liquid wave charging animation; smooth number transitions; 200–300 ms screen transitions; chart draw-in. Automatically stops animations when screen is off or system "remove animations" is enabled, plus an in-app toggle.
-- **Reports & Local Backup**: Native PDF export, CSV export, and JSON backup/restore via Android Share Sheet.
-
-### Permissions Explanation
-| Permission | Why It Is Needed | Optional? |
-| --- | --- | --- |
-| `POST_NOTIFICATIONS` | Charging alerts, safety warnings, repeating limit alarm, and live monitoring notification (Android 13+). | Yes |
-| `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_SPECIAL_USE` | Only used if you turn on the optional background monitoring service. | Yes |
-| `PACKAGE_USAGE_STATS` | Used strictly for the optional foreground Screen-Time view (never per-app battery usage). | Yes |
-| `RECEIVE_BOOT_COMPLETED` | Reschedules daily cleanup, refreshes widgets, and restarts the service only if enabled. | Automatic |
-| `VIBRATE` | Optional vibration on repeating charge-limit alarm. | Automatic |
-| `INTERNET` | **Not requested.** 100% offline, zero ads, zero analytics, zero accounts. | None |
-
-### Automated Signed Release APK (GitHub Actions + Secrets)
-The workflow `.github/workflows/build-apk.yml`:
-1. Runs unit tests and builds `BatteryPilot-debug-apk` on every push, PR, or manual run.
-2. When you push a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`), it builds a **signed universal Release APK** and attaches it to **GitHub Releases**.
-
-**Never commit your keystore or passwords.** Add these 4 secrets under **GitHub → Settings → Secrets and variables → Actions**:
-- `KEYSTORE_BASE64`: Base64-encoded contents of your `.jks` keystore (`base64 -w 0 batterypilot-release.jks`)
-- `KEYSTORE_PASSWORD`: Keystore password
-- `KEY_ALIAS`: Key alias
-- `KEY_PASSWORD`: Key password
-
-### License
-Released under the [MIT License](LICENSE).
-
----
-
-## বাংলা
-
-### ডাউনলোড
-**GitHub Releases** থেকে সর্বশেষ সাইন করা ইউনিভার্সাল APK ডাউনলোড করুন:
-- `https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases/latest`
-
-### ইনস্টল করার নিয়ম
-1. আপনার Android ফোনে (Android 8.0+) `BatteryPilot-vX.Y.Z-universal.apk` ডাউনলোড করুন।
-2. APK ফাইলটিতে ট্যাপ করুন এবং প্রয়োজন হলে **"Install unknown apps"** অনুমতি দিন।
-3. অ্যাপ ওপেন করে অনবোর্ডিং গাইড অনুসরণ করুন (প্রাইভেসি তথ্য, ঐচ্ছিক ব্যাকগ্রাউন্ড মনিটরিং সার্ভিস ও ফোনের ব্র্যান্ড অনুযায়ী ব্যাটারি অপটিমাইজেশন নির্দেশিকা)।
-
-### প্রধান ফিচারসমূহ
-- **ঐচ্ছিক ব্যাকগ্রাউন্ড মনিটরিং সার্ভিস**: কোনো wake lock বা polling ছাড়াই শান্ত স্থায়ী নোটিফিকেশনে লাইভ **mA, W ও তাপমাত্রা** দেখায়। এটি বন্ধ থাকলে Android 8+ ফোনে চার্জিং অ্যালার্ট ও screen-on/off ড্রেইন ট্র্যাকিং নির্ভরযোগ্য নাও হতে পারে।
-- **সব Android ফোনের জন্য উপযোগী**: `minSdk 26`, ইউনিভার্সাল APK, সব স্ক্রিন সাইজ। শুধুমাত্র OS সরবরাহ করলে (Android 14+) সাইকেল কাউন্ট দেখায়, অন্যথায় `"Not available"` দেখায়। কারেন্ট ইউনিট ও সাইন অটো-ডিটেক্ট করে এবং সেটিংসে ম্যানুয়াল ক্যালিব্রেশন রয়েছে।
-- **চার্জার ও ক্যাবল তুলনা টেস্ট**: গড় পাওয়ার (W), সর্বোচ্চ কারেন্ট (mA) ও তাপমাত্রা বৃদ্ধি (ΔT) দেখে চার্জার ও ক্যাবল তুলনা করুন।
-- **Deep Sleep % ও ওভারনাইট ড্রেইন টেস্ট**: কার্নেল টাইমার ব্যবহার করে প্রকৃত Deep Sleep শতাংশ হিসাব করে।
-- **রিপিটিং চার্জ-লিমিট অ্যালার্ম**: নির্ধারিত সীমায় পৌঁছালে ৫ মিনিট পরপর অ্যালার্ম, নোটিফিকেশন থেকেই **Snooze 10m** ও **Dismiss** করা যায়।
-- **Quick Settings Tile ও ৪টি উইজেট**: দ্রুত ব্যাটারি লেভেল, তাপমাত্রা ও চার্জিং অবস্থা দেখুন।
-- **ঐচ্ছিক Screen-Time ভিউ**: Usage Access ব্যবহার করে শুধু অ্যাপের ফোরগ্রাউন্ড স্ক্রিন-টাইম দেখায়—per-app ব্যাটারি খরচ দেখায় না।
-- **AMOLED Black থিম ও স্মার্ট অ্যানিমেশন**: Light, Dark ও AMOLED Black থিম; চার্জিংয়ের সময় হালকা লিকুইড ওয়েভ অ্যানিমেশন; স্ক্রিন অফ বা সিস্টেম "remove animations" চালু থাকলে অ্যানিমেশন নিজে থেকেই বন্ধ হয়।
-- **PDF/CSV রিপোর্ট ও লোকাল ব্যাকআপ**: সব ডেটা সম্পূর্ণ অফলাইনে থাকে এবং Share Sheet দিয়ে শেয়ার করা যায়।
-
-### অনুমতি (Permissions) ব্যাখ্যা
-- `POST_NOTIFICATIONS`: চার্জিং অ্যালার্ট, তাপমাত্রা সতর্কতা, রিপিটিং অ্যালার্ম ও লাইভ নোটিফিকেশন (ঐচ্ছিক)।
-- `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_SPECIAL_USE`: শুধু আপনি ব্যাকগ্রাউন্ড মনিটরিং চালু করলে ব্যবহৃত হয় (ঐচ্ছিক)।
-- `PACKAGE_USAGE_STATS`: শুধু ঐচ্ছিক Screen-Time ভিউয়ের জন্য (per-app ব্যাটারি ব্যবহার দেখায় না)।
-- `RECEIVE_BOOT_COMPLETED`: রিবুটের পর উইজেট আপডেট ও চালু থাকলে সার্ভিস রিস্টার্ট করে।
-- `VIBRATE`: রিপিটিং চার্জ-লিমিট অ্যালার্মের ভাইব্রেশনের জন্য।
-- `INTERNET`: **কোনো ইন্টারনেট অনুমতি নেওয়া হয়নি।** ১০০% অফলাইন।
-
-### লাইসেন্স
-এই প্রজেক্টটি [MIT License](LICENSE)-এর অধীনে প্রকাশিত।
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
