@@ -10,6 +10,10 @@
     <string name="nav_statistics">পরিসংখ্যান</string>
     <string name="nav_settings">সেটিংস</string>
     <string name="nav_diagnosis">ডায়াগনোসিস</string>
+    <string name="nav_temperature">তাপমাত্রা</string>
+    <string name="nav_overnight">ওভারনাইট</string>
+    <string name="nav_alerts">অ্যালার্ট</string>
+    <string name="nav_report">ব্যাটারি রিপোর্ট</string>
 
     <!-- Status -->
     <string name="status_charging">চার্জ হচ্ছে</string>
@@ -36,6 +40,7 @@
     <string name="section_temperature_monitor">ব্যাটারি তাপমাত্রা মনিটর</string>
     <string name="section_overnight_test">রাত্রিকালীন ড্রেইন টেস্ট</string>
     <string name="section_diagnosis_findings">ব্যাটারি ডায়াগনোসিস ও পরামর্শ</string>
+    <string name="section_mobile_info">মোবাইল তথ্য</string>
 
     <!-- Labels -->
     <string name="label_temperature">ব্যাটারি তাপমাত্রা</string>
@@ -52,6 +57,8 @@
     <string name="label_degradation">আনুমানিক ক্ষয়</string>
     <string name="label_sessions_analyzed">যোগ্য সেশন</string>
     <string name="label_avg_power">গড় চার্জিং পাওয়ার</string>
+    <string name="label_not_available">পাওয়া যায়নি</string>
+    <string name="label_today">আজ</string>
 
     <!-- Screen Titles -->
     <string name="health_title">ব্যাটারি হেলথ</string>
@@ -59,13 +66,22 @@
     <string name="statistics_title">ব্যাটারি পরিসংখ্যান</string>
     <string name="diagnosis_title">ডায়াগনোসিস ও ড্রেইন</string>
     <string name="settings_title">সেটিংস</string>
+    <string name="temperature_title">তাপমাত্রা মনিটর</string>
+    <string name="overnight_title">ওভারনাইট ড্রেইন টেস্ট</string>
+    <string name="alerts_title">অ্যালার্ট ও সীমা</string>
+    <string name="report_title">ব্যাটারি রিপোর্ট</string>
+    <string name="onboarding_title">BatteryPilot-এ স্বাগতম</string>
 
     <!-- Actions -->
     <string name="action_refresh">রিফ্রেশ</string>
     <string name="action_save">সংরক্ষণ</string>
+    <string name="action_back">ফিরে যান</string>
     <string name="action_open_health">হেলথ বিস্তারিত দেখুন</string>
+    <string name="action_open_alerts">অ্যালার্ট সেটিংস</string>
+    <string name="action_open_report">ব্যাটারি রিপোর্ট দেখুন</string>
     <string name="action_start_overnight_test">ওভারনাইট ড্রেইন টেস্ট শুরু করুন</string>
     <string name="action_stop_overnight_test">টেস্ট থামান ও ফলাফল দেখুন</string>
+    <string name="action_continue_dashboard">ড্যাশবোর্ডে যান</string>
 
     <!-- Empty states -->
     <string name="empty_charging_sessions">এখনও কোনো চার্জিং সেশন সংরক্ষিত হয়নি। ট্র্যাকিং শুরু করতে চার্জার সংযোগ করুন।</string>

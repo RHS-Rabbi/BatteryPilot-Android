@@ -21,11 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,8 +51,11 @@ import com.batterypilot.app.domain.model.ThemeMode
 import com.batterypilot.app.domain.model.UserPreferences
 import com.batterypilot.app.presentation.components.CleanSectionCard
 import com.batterypilot.app.presentation.components.PageHeader
+import com.batterypilot.app.presentation.components.PrimaryPillButton
+import com.batterypilot.app.presentation.components.SecondaryPillButton
 import com.batterypilot.app.presentation.components.SettingRow
 import com.batterypilot.app.presentation.theme.BatteryPilotTheme
+import com.batterypilot.app.presentation.theme.BpDimens
 import com.batterypilot.app.service.monitoring.BatteryMonitorForegroundService
 import kotlinx.coroutines.launch
 import java.io.File
@@ -62,6 +63,7 @@ import java.io.File
 @Composable
 fun SettingsScreen(
     container: AppContainer,
+    onNavigateToAlerts: () -> Unit = {},
     onOpenOnboarding: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -113,6 +115,8 @@ fun SettingsScreen(
         context.startActivity(Intent.createChooser(shareIntent, "Share BatteryPilot File"))
     }
 
+    // Preserved blink fix: update DataStore and only call AppCompatDelegate.setApplicationLocales
+    // from user tap, guarded by language-tag comparison.
     val applyLanguage: (AppLanguage) -> Unit = { selected ->
         scope.launch {
             container.preferencesRepository.setLanguage(selected)
@@ -156,6 +160,7 @@ fun SettingsScreen(
         onToggleUnusualDrain = { enabled -> scope.launch { container.preferencesRepository.setUnusualDrainAlertEnabled(enabled) } },
         onSelectCurrentUnit = { mode -> scope.launch { container.preferencesRepository.setCurrentUnitMode(mode) } },
         onSelectCurrentPolarity = { mode -> scope.launch { container.preferencesRepository.setCurrentPolarityMode(mode) } },
+        onNavigateToAlerts = onNavigateToAlerts,
         onOpenOnboarding = onOpenOnboarding,
         onExportPdf = {
             scope.launch {
@@ -235,6 +240,7 @@ internal fun SettingsContent(
     onToggleUnusualDrain: (Boolean) -> Unit,
     onSelectCurrentUnit: (CurrentUnitMode) -> Unit,
     onSelectCurrentPolarity: (CurrentPolarityMode) -> Unit,
+    onNavigateToAlerts: () -> Unit,
     onOpenOnboarding: () -> Unit,
     onExportPdf: () -> Unit,
     onExportCsv: () -> Unit,
@@ -248,8 +254,11 @@ internal fun SettingsContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(
+                horizontal = BpDimens.ScreenHorizontalPadding,
+                vertical = BpDimens.ScreenVerticalPadding
+            ),
+        verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
     ) {
         PageHeader(
             title = stringResource(R.string.settings_title),
@@ -266,7 +275,7 @@ internal fun SettingsContent(
                         selected = prefs.themeMode == mode,
                         onClick = { onSelectTheme(mode) },
                         label = { Text(label) },
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
                     )
                 }
             }
@@ -277,13 +286,13 @@ internal fun SettingsContent(
                     selected = prefs.language == AppLanguage.ENGLISH,
                     onClick = { onSelectLanguage(AppLanguage.ENGLISH) },
                     label = { Text("English") },
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
                 )
                 FilterChip(
                     selected = prefs.language == AppLanguage.BENGALI,
                     onClick = { onSelectLanguage(AppLanguage.BENGALI) },
                     label = { Text("বাংলা (Bengali)") },
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -293,13 +302,13 @@ internal fun SettingsContent(
                     selected = prefs.temperatureUnit == TemperatureUnit.CELSIUS,
                     onClick = { onSelectTemperatureUnit(TemperatureUnit.CELSIUS) },
                     label = { Text("Celsius (°C)") },
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
                 )
                 FilterChip(
                     selected = prefs.temperatureUnit == TemperatureUnit.FAHRENHEIT,
                     onClick = { onSelectTemperatureUnit(TemperatureUnit.FAHRENHEIT) },
                     label = { Text("Fahrenheit (°F)") },
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
                 )
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline)
@@ -312,6 +321,12 @@ internal fun SettingsContent(
 
         // Group 2: Alerts & Monitoring
         CleanSectionCard(title = "Alerts & Monitoring") {
+            SettingRow(
+                title = stringResource(R.string.action_open_alerts),
+                subtitle = "Charge targets, low battery & temperature limits",
+                onClick = onNavigateToAlerts
+            )
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outline)
             SettingRow(
                 title = "Live foreground monitoring service",
                 subtitle = "Event-driven, zero wake locks, quiet notification (mA, W, °C)",
@@ -343,38 +358,36 @@ internal fun SettingsContent(
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline)
             Text("Current unit override", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = prefs.currentUnitMode == CurrentUnitMode.AUTO, onClick = { onSelectCurrentUnit(CurrentUnitMode.AUTO) }, label = { Text("Auto") }, modifier = Modifier.heightIn(min = 48.dp))
-                FilterChip(selected = prefs.currentUnitMode == CurrentUnitMode.MICRO_AMPS, onClick = { onSelectCurrentUnit(CurrentUnitMode.MICRO_AMPS) }, label = { Text("µA") }, modifier = Modifier.heightIn(min = 48.dp))
-                FilterChip(selected = prefs.currentUnitMode == CurrentUnitMode.MILLI_AMPS, onClick = { onSelectCurrentUnit(CurrentUnitMode.MILLI_AMPS) }, label = { Text("mA") }, modifier = Modifier.heightIn(min = 48.dp))
+                FilterChip(selected = prefs.currentUnitMode == CurrentUnitMode.AUTO, onClick = { onSelectCurrentUnit(CurrentUnitMode.AUTO) }, label = { Text("Auto") }, modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget))
+                FilterChip(selected = prefs.currentUnitMode == CurrentUnitMode.MICRO_AMPS, onClick = { onSelectCurrentUnit(CurrentUnitMode.MICRO_AMPS) }, label = { Text("µA") }, modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget))
+                FilterChip(selected = prefs.currentUnitMode == CurrentUnitMode.MILLI_AMPS, onClick = { onSelectCurrentUnit(CurrentUnitMode.MILLI_AMPS) }, label = { Text("mA") }, modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget))
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text("Current sign polarity", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = prefs.currentPolarityMode == CurrentPolarityMode.AUTO, onClick = { onSelectCurrentPolarity(CurrentPolarityMode.AUTO) }, label = { Text("Auto") }, modifier = Modifier.heightIn(min = 48.dp))
-                FilterChip(selected = prefs.currentPolarityMode == CurrentPolarityMode.NORMAL_POSITIVE_CHARGE, onClick = { onSelectCurrentPolarity(CurrentPolarityMode.NORMAL_POSITIVE_CHARGE) }, label = { Text("Normal") }, modifier = Modifier.heightIn(min = 48.dp))
-                FilterChip(selected = prefs.currentPolarityMode == CurrentPolarityMode.INVERTED, onClick = { onSelectCurrentPolarity(CurrentPolarityMode.INVERTED) }, label = { Text("Inverted") }, modifier = Modifier.heightIn(min = 48.dp))
+                FilterChip(selected = prefs.currentPolarityMode == CurrentPolarityMode.AUTO, onClick = { onSelectCurrentPolarity(CurrentPolarityMode.AUTO) }, label = { Text("Auto") }, modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget))
+                FilterChip(selected = prefs.currentPolarityMode == CurrentPolarityMode.NORMAL_POSITIVE_CHARGE, onClick = { onSelectCurrentPolarity(CurrentPolarityMode.NORMAL_POSITIVE_CHARGE) }, label = { Text("Normal") }, modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget))
+                FilterChip(selected = prefs.currentPolarityMode == CurrentPolarityMode.INVERTED, onClick = { onSelectCurrentPolarity(CurrentPolarityMode.INVERTED) }, label = { Text("Inverted") }, modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget))
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(onClick = onOpenOnboarding, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Open OEM Battery Optimization Guide")
-            }
+            Spacer(modifier = Modifier.height(10.dp))
+            SecondaryPillButton(text = "Open OEM Battery Optimization Guide", onClick = onOpenOnboarding)
         }
 
         // Group 3: Data & Privacy
         CleanSectionCard(title = "Data & Privacy") {
             SettingRow(
-                title = "Device",
+                title = stringResource(R.string.section_mobile_info),
                 subtitle = "$deviceSummary · Full details on Home"
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onExportPdf, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Export PDF") }
-                OutlinedButton(onClick = onExportCsv, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Export CSV") }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PrimaryPillButton(text = "Export PDF", onClick = onExportPdf, modifier = Modifier.weight(1f))
+                SecondaryPillButton(text = "Export CSV", onClick = onExportCsv, modifier = Modifier.weight(1f))
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onBackupJson, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Backup DB") }
-                OutlinedButton(onClick = onRestoreJson, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Restore DB") }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryPillButton(text = "Backup DB", onClick = onBackupJson, modifier = Modifier.weight(1f))
+                SecondaryPillButton(text = "Restore DB", onClick = onRestoreJson, modifier = Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(8.dp))
             SettingRow(
@@ -388,47 +401,46 @@ internal fun SettingsContent(
                 onClick = onShowLicense
             )
             Spacer(modifier = Modifier.height(4.dp))
-            TextButton(onClick = onRequestReset, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Reset Application Data", color = MaterialTheme.colorScheme.error)
+            TextButton(
+                onClick = onRequestReset,
+                modifier = Modifier.fillMaxWidth().heightIn(min = BpDimens.MinTouchTarget)
+            ) {
+                Text("Reset Application Data", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
 }
 
-@Preview(showBackground = true, name = "Settings — Dark (Sample Preview)")
+private fun previewSettingsPrefs() = UserPreferences(
+    themeMode = ThemeMode.DARK,
+    language = AppLanguage.ENGLISH,
+    temperatureUnit = TemperatureUnit.CELSIUS,
+    animationsEnabled = true,
+    backgroundServiceEnabled = false,
+    notificationsEnabled = true,
+    repeatingLimitAlarmEnabled = true
+)
+
+@Preview(showBackground = true, name = "Settings — Dark")
 @Composable
-private fun SettingsScreenPreview() {
+private fun SettingsDarkPreview() {
     BatteryPilotTheme(darkTheme = true) {
-        SettingsContent(
-            prefs = UserPreferences(
-                themeMode = ThemeMode.DARK,
-                language = AppLanguage.ENGLISH,
-                temperatureUnit = TemperatureUnit.CELSIUS,
-                animationsEnabled = true,
-                backgroundServiceEnabled = false,
-                notificationsEnabled = true,
-                repeatingLimitAlarmEnabled = true
-            ),
-            deviceSummary = "Sample Device · Android 14 (API 34)",
-            onSelectTheme = {},
-            onSelectLanguage = {},
-            onSelectTemperatureUnit = {},
-            onToggleAnimations = {},
-            onToggleBackgroundService = {},
-            onToggleNotifications = {},
-            onToggleRepeatingAlarm = {},
-            onToggleOvernightReminder = {},
-            onToggleUnusualDrain = {},
-            onSelectCurrentUnit = {},
-            onSelectCurrentPolarity = {},
-            onOpenOnboarding = {},
-            onExportPdf = {},
-            onExportCsv = {},
-            onBackupJson = {},
-            onRestoreJson = {},
-            onShowPrivacy = {},
-            onShowLicense = {},
-            onRequestReset = {}
-        )
+        SettingsContent(previewSettingsPrefs(), "Sample Device · Android 14 (API 34)", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview(showBackground = true, name = "Settings — Light")
+@Composable
+private fun SettingsLightPreview() {
+    BatteryPilotTheme(darkTheme = false) {
+        SettingsContent(previewSettingsPrefs().copy(themeMode = ThemeMode.LIGHT), "Sample Device · Android 14 (API 34)", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview(showBackground = true, locale = "bn", name = "Settings — Bengali")
+@Composable
+private fun SettingsBengaliPreview() {
+    BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) {
+        SettingsContent(previewSettingsPrefs().copy(language = AppLanguage.BENGALI), "Sample Device · Android 14 (API 34)", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bp_surface">#0B0F0E</color>
+    <color name="bp_surface_dark">#0B0F0E</color>
+    <color name="bp_primary">#4ADE9A</color>
+    <color name="bp_text_primary">#E8F1EE</color>
+    <color name="bp_text_muted">#9DB0AA</color>
+    <color name="bp_accent_amber">#FFB454</color>
+    <color name="bp_widget_bg">#161D1B</color>
+    <color name="bp_widget_border">#24302C</color>
+</resources>

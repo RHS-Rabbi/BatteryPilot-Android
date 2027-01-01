@@ -2,7 +2,6 @@ package com.batterypilot.app.presentation.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -41,9 +40,13 @@ import com.batterypilot.app.presentation.components.CleanSectionCard
 import com.batterypilot.app.presentation.components.MetricRowItem
 import com.batterypilot.app.presentation.components.MobileInfoCard
 import com.batterypilot.app.presentation.components.PageHeader
+import com.batterypilot.app.presentation.components.PrimaryPillButton
+import com.batterypilot.app.presentation.components.SettingRow
 import com.batterypilot.app.presentation.components.StatTile
 import com.batterypilot.app.presentation.components.StatTileRow
 import com.batterypilot.app.presentation.theme.BatteryPilotTheme
+import com.batterypilot.app.presentation.theme.BpDimens
+import com.batterypilot.app.presentation.theme.PrimaryButtonShape
 import com.batterypilot.app.service.battery.MobileInfo
 import com.batterypilot.app.util.formatter.BatteryFormatters
 import java.util.Calendar
@@ -53,6 +56,8 @@ fun DashboardScreen(
     container: AppContainer,
     onNavigateToHealth: () -> Unit,
     onNavigateToCharging: () -> Unit,
+    onNavigateToTemperature: () -> Unit,
+    onNavigateToOvernight: () -> Unit,
     onNavigateToDiagnosis: () -> Unit,
     onNavigateToStatistics: () -> Unit
 ) {
@@ -125,6 +130,8 @@ fun DashboardScreen(
         onRefresh = { container.batteryEventMonitor.refreshNow() },
         onNavigateToHealth = onNavigateToHealth,
         onNavigateToCharging = onNavigateToCharging,
+        onNavigateToTemperature = onNavigateToTemperature,
+        onNavigateToOvernight = onNavigateToOvernight,
         onNavigateToDiagnosis = onNavigateToDiagnosis,
         onNavigateToStatistics = onNavigateToStatistics
     )
@@ -144,18 +151,24 @@ internal fun DashboardContent(
     onRefresh: () -> Unit,
     onNavigateToHealth: () -> Unit,
     onNavigateToCharging: () -> Unit,
+    onNavigateToTemperature: () -> Unit,
+    onNavigateToOvernight: () -> Unit,
     onNavigateToDiagnosis: () -> Unit,
     onNavigateToStatistics: () -> Unit
 ) {
     val isCharging = snapshot.status == BatteryChargeStatus.CHARGING
     val isTempHigh = (snapshot.temperatureC ?: 0f) >= 40f
+    val notAvailable = stringResource(R.string.label_not_available)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(
+                horizontal = BpDimens.ScreenHorizontalPadding,
+                vertical = BpDimens.ScreenVerticalPadding
+            ),
+        verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
     ) {
         PageHeader(
             title = stringResource(R.string.app_name),
@@ -163,9 +176,13 @@ internal fun DashboardContent(
             trailing = {
                 OutlinedButton(
                     onClick = onRefresh,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    shape = PrimaryButtonShape,
+                    modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
                 ) {
-                    Text(stringResource(R.string.action_refresh))
+                    Text(
+                        text = stringResource(R.string.action_refresh),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             }
         )
@@ -182,7 +199,7 @@ internal fun DashboardContent(
                     secondaryText = statusText,
                     isCharging = isCharging,
                     isWarning = isTempHigh,
-                    size = 190.dp
+                    size = BpDimens.RingSize
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -201,29 +218,31 @@ internal fun DashboardContent(
             CleanSectionCard(title = "Background Alerts Off") {
                 Text(
                     text = "On Android 8+, charging alerts and screen-on/off drain tracking may be unreliable while the optional background service is turned off. You can enable it anytime in Settings.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        // 2-column stat tile grid
+        // Equal-height 2-column stat tile grid
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = "Health",
-                    value = healthEstimate.healthPercent?.let { BatteryFormatters.formatPercent(it) } ?: "Not available",
+                    label = stringResource(R.string.nav_health),
+                    value = healthEstimate.healthPercent?.let { BatteryFormatters.formatPercent(it) } ?: notAvailable,
                     caption = healthEstimate.confidence.name.replace("_", " "),
+                    onClick = onNavigateToHealth,
                     modifier = mod
                 )
             },
             right = { mod ->
                 StatTile(
-                    label = "Temperature",
-                    value = snapshot.temperatureC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: "Not available",
-                    caption = if (snapshot.temperatureC != null) "Measured" else "Unavailable",
+                    label = stringResource(R.string.nav_temperature),
+                    value = snapshot.temperatureC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: notAvailable,
+                    caption = if (snapshot.temperatureC != null) "Tap for details" else "Unavailable",
                     isWarning = isTempHigh,
                     animateValue = true,
+                    onClick = onNavigateToTemperature,
                     modifier = mod
                 )
             }
@@ -232,18 +251,19 @@ internal fun DashboardContent(
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = "Voltage",
-                    value = snapshot.voltageMv?.let { BatteryFormatters.formatVoltage(it) } ?: "Not available",
-                    caption = if (snapshot.voltageMv != null) "Measured" else "Unavailable",
+                    label = stringResource(R.string.label_voltage),
+                    value = snapshot.voltageMv?.let { BatteryFormatters.formatVoltage(it) } ?: notAvailable,
+                    caption = if (snapshot.voltageMv != null) stringResource(R.string.source_measured) else "Unavailable",
                     modifier = mod
                 )
             },
             right = { mod ->
                 StatTile(
-                    label = "Current",
-                    value = snapshot.currentMa?.let { BatteryFormatters.formatCurrentMa(it) } ?: "Not available",
-                    caption = if (snapshot.currentMa != null) "Measured" else "Unavailable",
+                    label = stringResource(R.string.label_current),
+                    value = snapshot.currentMa?.let { BatteryFormatters.formatCurrentMa(it) } ?: notAvailable,
+                    caption = if (snapshot.currentMa != null) stringResource(R.string.source_measured) else "Unavailable",
                     animateValue = true,
+                    onClick = onNavigateToCharging,
                     modifier = mod
                 )
             }
@@ -252,20 +272,20 @@ internal fun DashboardContent(
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = "Est. Capacity",
+                    label = stringResource(R.string.label_estimated_capacity),
                     value = healthEstimate.estimatedFullCapacityMah
                         ?.takeIf { it > 0.0 }
-                        ?.let { BatteryFormatters.formatCapacityMah(it) } ?: "Not available",
+                        ?.let { BatteryFormatters.formatCapacityMah(it) } ?: notAvailable,
                     caption = healthEstimate.estimatedCapacitySource.name.lowercase().replaceFirstChar { it.uppercase() },
                     modifier = mod
                 )
             },
             right = { mod ->
                 StatTile(
-                    label = "Design Capacity",
+                    label = stringResource(R.string.label_design_capacity),
                     value = healthEstimate.designCapacityMah
                         ?.takeIf { it > 0.0 }
-                        ?.let { BatteryFormatters.formatCapacityMah(it) } ?: "Not available",
+                        ?.let { BatteryFormatters.formatCapacityMah(it) } ?: notAvailable,
                     caption = healthEstimate.designCapacitySource.name.lowercase().replaceFirstChar { it.uppercase() },
                     modifier = mod
                 )
@@ -273,12 +293,12 @@ internal fun DashboardContent(
         )
 
         // Today card with used % and screen-on time
-        CleanSectionCard(title = "Today", meta = "Local readings") {
+        CleanSectionCard(title = stringResource(R.string.label_today), meta = "Local readings") {
             StatTileRow(
                 left = { mod ->
                     StatTile(
                         label = "Battery Used",
-                        value = todayUsedPercent?.let { "$it%" } ?: "Not available",
+                        value = todayUsedPercent?.let { "$it%" } ?: notAvailable,
                         caption = if (todayUsedPercent != null) "Estimated from logs" else "Needs more snapshots",
                         modifier = mod
                     )
@@ -286,19 +306,39 @@ internal fun DashboardContent(
                 right = { mod ->
                     StatTile(
                         label = "Screen-On Time",
-                        value = if (todayScreenOnMs > 0L) BatteryFormatters.formatDuration(todayScreenOnMs) else "Not available",
+                        value = if (todayScreenOnMs > 0L) BatteryFormatters.formatDuration(todayScreenOnMs) else notAvailable,
                         caption = "Tracked while active",
+                        onClick = onNavigateToStatistics,
                         modifier = mod
                     )
                 }
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = onNavigateToHealth,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            ) {
-                Text(stringResource(R.string.action_open_health))
-            }
+            Spacer(modifier = Modifier.height(12.dp))
+            PrimaryPillButton(
+                text = stringResource(R.string.action_open_health),
+                onClick = onNavigateToHealth
+            )
+        }
+
+        // Quick Tools from Home: Temperature, Overnight Test, Diagnosis
+        CleanSectionCard(title = "Battery Tools") {
+            SettingRow(
+                title = stringResource(R.string.nav_temperature),
+                subtitle = "Peak history, sensor notes & trend graph",
+                onClick = onNavigateToTemperature
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            SettingRow(
+                title = stringResource(R.string.nav_overnight),
+                subtitle = "Measure standby drain & deep sleep %",
+                onClick = onNavigateToOvernight
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            SettingRow(
+                title = stringResource(R.string.nav_diagnosis),
+                subtitle = "Protection advice & optional screen time",
+                onClick = onNavigateToDiagnosis
+            )
         }
 
         // Recent charging session
@@ -309,7 +349,7 @@ internal fun DashboardContent(
             if (recentSession == null) {
                 Text(
                     text = stringResource(R.string.empty_charging_sessions),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
@@ -319,31 +359,16 @@ internal fun DashboardContent(
                 )
                 MetricRowItem(
                     label = stringResource(R.string.label_avg_power),
-                    value = recentSession.averagePowerWatts?.let { BatteryFormatters.formatPowerWatts(it) } ?: "Not available"
+                    value = recentSession.averagePowerWatts?.let { BatteryFormatters.formatPowerWatts(it) } ?: notAvailable
                 )
             }
-        }
-
-        // Quick navigation actions
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = onNavigateToCharging,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            ) { Text(stringResource(R.string.nav_charging), maxLines = 1) }
-            OutlinedButton(
-                onClick = onNavigateToDiagnosis,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            ) { Text(stringResource(R.string.nav_diagnosis), maxLines = 1) }
-            OutlinedButton(
-                onClick = onNavigateToStatistics,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            ) { Text(stringResource(R.string.nav_statistics), maxLines = 1) }
         }
 
         // Mobile Information card (real device hardware & OS details)
         MobileInfoCard(
             info = mobileInfo,
-            batteryTech = snapshot.technology
+            batteryTech = snapshot.technology,
+            title = stringResource(R.string.section_mobile_info)
         )
     }
 }
@@ -359,87 +384,132 @@ private fun computeTodayUsedPercent(snapshots: List<BatterySnapshot>): Int? {
     return dropped
 }
 
-@Preview(showBackground = true, name = "Home — Dark (Sample Preview)")
+private fun previewDashboardSnapshot() = BatterySnapshot(
+    timestampMs = 0L,
+    levelPercent = 78,
+    status = BatteryChargeStatus.CHARGING,
+    plugType = BatteryPlugType.AC,
+    temperatureC = 33.4f,
+    voltageMv = 4120,
+    currentMa = 2450.0,
+    chargeCounterMah = 3100.0,
+    powerWatts = 10.1,
+    technology = "Li-ion",
+    isScreenOn = true,
+    hardwareCycleCount = null,
+    chargingTechLabel = "Fast AC"
+)
+
+private fun previewDashboardHealth() = BatteryHealthEstimate(
+    designCapacityMah = 5000.0,
+    designCapacitySource = DataSourceTag.MANUAL,
+    estimatedFullCapacityMah = 4460.0,
+    estimatedCapacitySource = DataSourceTag.ESTIMATED,
+    healthPercent = 89.2,
+    remainingCapacityMah = 3478.0,
+    confidence = ConfidenceLevel.MEDIUM,
+    validSessionCount = 6,
+    totalAnalyzedDeltaPercent = 290,
+    degradationPercent = 10.8,
+    capacityHistoryPoints = emptyList(),
+    hardwareCycleCount = null,
+    replacementDateEpochMs = null
+)
+
+private fun previewDashboardSession() = ChargingSession(
+    startTimeMs = 0L,
+    endTimeMs = 45L * 60_000L,
+    startLevelPercent = 25,
+    endLevelPercent = 80,
+    plugType = BatteryPlugType.AC,
+    averageCurrentMa = 2100.0,
+    peakCurrentMa = 2900.0,
+    averageVoltageMv = 4150,
+    averagePowerWatts = 8.7,
+    maxTemperatureC = 36.2f,
+    averageTemperatureC = 34.0f,
+    accumulatedChargeMah = 2450.0,
+    estimatedFullCapacityMah = 4455.0,
+    speedCategory = ChargeSpeedCategory.FAST,
+    isActive = false,
+    usedHardwareChargeCounter = true
+)
+
+private fun previewMobileInfo() = MobileInfo(
+    manufacturer = "Sample OEM",
+    brand = "Sample",
+    model = "Preview Device",
+    device = "preview",
+    androidVersion = "14",
+    apiLevel = "API 34",
+    securityPatch = "2024-10-05",
+    buildDisplay = "PREVIEW_BUILD",
+    hardware = "qcom",
+    board = "sample",
+    supportedAbis = "arm64-v8a",
+    totalRam = "8.00 GB",
+    availableRam = "4.20 GB",
+    screenResolution = "1080 × 2400 px",
+    screenDensityDpi = "420 dpi",
+    kernelVersion = "5.15.x"
+)
+
+@Preview(showBackground = true, name = "Home — Dark")
 @Composable
-private fun DashboardScreenPreview() {
+private fun DashboardDarkPreview() {
     BatteryPilotTheme(darkTheme = true) {
         DashboardContent(
-            snapshot = BatterySnapshot(
-                timestampMs = 0L,
-                levelPercent = 78,
-                status = BatteryChargeStatus.CHARGING,
-                plugType = BatteryPlugType.AC,
-                temperatureC = 33.4f,
-                voltageMv = 4120,
-                currentMa = 2450.0,
-                chargeCounterMah = 3100.0,
-                powerWatts = 10.1,
-                technology = "Li-ion",
-                isScreenOn = true,
-                hardwareCycleCount = null,
-                chargingTechLabel = "Fast AC"
-            ),
+            snapshot = previewDashboardSnapshot(),
             statusText = "Charging · Sample",
             temperatureUnit = TemperatureUnit.CELSIUS,
             backgroundServiceEnabled = false,
-            healthEstimate = BatteryHealthEstimate(
-                designCapacityMah = 5000.0,
-                designCapacitySource = DataSourceTag.MANUAL,
-                estimatedFullCapacityMah = 4460.0,
-                estimatedCapacitySource = DataSourceTag.ESTIMATED,
-                healthPercent = 89.2,
-                remainingCapacityMah = 3478.0,
-                confidence = ConfidenceLevel.MEDIUM,
-                validSessionCount = 6,
-                totalAnalyzedDeltaPercent = 290,
-                degradationPercent = 10.8,
-                capacityHistoryPoints = emptyList(),
-                hardwareCycleCount = null,
-                replacementDateEpochMs = null
-            ),
+            healthEstimate = previewDashboardHealth(),
             todayUsedPercent = 34,
             todayScreenOnMs = 3L * 3_600_000L + 18L * 60_000L,
-            recentSession = ChargingSession(
-                startTimeMs = 0L,
-                endTimeMs = 45L * 60_000L,
-                startLevelPercent = 25,
-                endLevelPercent = 80,
-                plugType = BatteryPlugType.AC,
-                averageCurrentMa = 2100.0,
-                peakCurrentMa = 2900.0,
-                averageVoltageMv = 4150,
-                averagePowerWatts = 8.7,
-                maxTemperatureC = 36.2f,
-                averageTemperatureC = 34.0f,
-                accumulatedChargeMah = 2450.0,
-                estimatedFullCapacityMah = 4455.0,
-                speedCategory = ChargeSpeedCategory.FAST,
-                isActive = false,
-                usedHardwareChargeCounter = true
-            ),
-            mobileInfo = MobileInfo(
-                manufacturer = "Sample OEM",
-                brand = "Sample",
-                model = "Preview Device",
-                device = "preview",
-                androidVersion = "14",
-                apiLevel = "API 34",
-                securityPatch = "2024-10-05",
-                buildDisplay = "PREVIEW_BUILD",
-                hardware = "qcom",
-                board = "sample",
-                supportedAbis = "arm64-v8a",
-                totalRam = "8.00 GB",
-                availableRam = "4.20 GB",
-                screenResolution = "1080 × 2400 px",
-                screenDensityDpi = "420 dpi",
-                kernelVersion = "5.15.x"
-            ),
-            onRefresh = {},
-            onNavigateToHealth = {},
-            onNavigateToCharging = {},
-            onNavigateToDiagnosis = {},
-            onNavigateToStatistics = {}
+            recentSession = previewDashboardSession(),
+            mobileInfo = previewMobileInfo(),
+            onRefresh = {}, onNavigateToHealth = {}, onNavigateToCharging = {},
+            onNavigateToTemperature = {}, onNavigateToOvernight = {}, onNavigateToDiagnosis = {}, onNavigateToStatistics = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Home — Light")
+@Composable
+private fun DashboardLightPreview() {
+    BatteryPilotTheme(darkTheme = false) {
+        DashboardContent(
+            snapshot = previewDashboardSnapshot(),
+            statusText = "Charging · Sample",
+            temperatureUnit = TemperatureUnit.CELSIUS,
+            backgroundServiceEnabled = false,
+            healthEstimate = previewDashboardHealth(),
+            todayUsedPercent = 34,
+            todayScreenOnMs = 3L * 3_600_000L + 18L * 60_000L,
+            recentSession = previewDashboardSession(),
+            mobileInfo = previewMobileInfo(),
+            onRefresh = {}, onNavigateToHealth = {}, onNavigateToCharging = {},
+            onNavigateToTemperature = {}, onNavigateToOvernight = {}, onNavigateToDiagnosis = {}, onNavigateToStatistics = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, locale = "bn", name = "Home — Bengali")
+@Composable
+private fun DashboardBengaliPreview() {
+    BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) {
+        DashboardContent(
+            snapshot = previewDashboardSnapshot(),
+            statusText = stringResource(R.string.status_charging),
+            temperatureUnit = TemperatureUnit.CELSIUS,
+            backgroundServiceEnabled = false,
+            healthEstimate = previewDashboardHealth(),
+            todayUsedPercent = 34,
+            todayScreenOnMs = 3L * 3_600_000L + 18L * 60_000L,
+            recentSession = previewDashboardSession(),
+            mobileInfo = previewMobileInfo(),
+            onRefresh = {}, onNavigateToHealth = {}, onNavigateToCharging = {},
+            onNavigateToTemperature = {}, onNavigateToOvernight = {}, onNavigateToDiagnosis = {}, onNavigateToStatistics = {}
         )
     }
 }

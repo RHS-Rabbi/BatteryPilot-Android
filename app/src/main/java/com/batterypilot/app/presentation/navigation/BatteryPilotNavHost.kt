@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -32,29 +33,41 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.batterypilot.app.R
 import com.batterypilot.app.di.AppContainer
+import com.batterypilot.app.presentation.alerts.AlertsScreen
 import com.batterypilot.app.presentation.charging.ChargingScreen
 import com.batterypilot.app.presentation.components.LocalAnimationsActive
 import com.batterypilot.app.presentation.dashboard.DashboardScreen
 import com.batterypilot.app.presentation.diagnosis.DiagnosisScreen
 import com.batterypilot.app.presentation.health.HealthScreen
 import com.batterypilot.app.presentation.onboarding.OnboardingScreen
+import com.batterypilot.app.presentation.overnight.OvernightTestScreen
+import com.batterypilot.app.presentation.report.BatteryReportScreen
 import com.batterypilot.app.presentation.settings.SettingsScreen
 import com.batterypilot.app.presentation.statistics.StatisticsScreen
+import com.batterypilot.app.presentation.temperature.TemperatureScreen
 import com.batterypilot.app.presentation.theme.LocalBpColors
 
 sealed class Screen(
     val route: String,
     @StringRes val labelRes: Int,
-    val fallbackLabel: String,
     val icon: ImageVector? = null
 ) {
-    data object Onboarding : Screen("onboarding", R.string.app_name, "BatteryPilot")
-    data object Home : Screen("home", R.string.nav_home, "Home", Icons.Outlined.Home)
-    data object Health : Screen("health", R.string.nav_health, "Health", Icons.Outlined.FavoriteBorder)
-    data object Charging : Screen("charging", R.string.nav_charging, "Charging", Icons.Outlined.BatteryChargingFull)
-    data object Stats : Screen("statistics", R.string.nav_statistics, "Stats", Icons.Outlined.Analytics)
-    data object Settings : Screen("settings", R.string.nav_settings, "Settings", Icons.Outlined.Settings)
-    data object Diagnosis : Screen("diagnosis", R.string.nav_diagnosis, "Diagnosis")
+    data object Onboarding : Screen("onboarding", R.string.app_name)
+    data object OnboardingGuide : Screen("onboarding_guide", R.string.app_name)
+
+    // Primary bottom navigation destinations
+    data object Home : Screen("home", R.string.nav_home, Icons.Outlined.Home)
+    data object Health : Screen("health", R.string.nav_health, Icons.Outlined.FavoriteBorder)
+    data object Charging : Screen("charging", R.string.nav_charging, Icons.Outlined.BatteryChargingFull)
+    data object Stats : Screen("statistics", R.string.nav_statistics, Icons.Outlined.Analytics)
+    data object Settings : Screen("settings", R.string.nav_settings, Icons.Outlined.Settings)
+
+    // Secondary destinations (each has a back button)
+    data object Temperature : Screen("temperature", R.string.nav_temperature)
+    data object Overnight : Screen("overnight", R.string.nav_overnight)
+    data object Diagnosis : Screen("diagnosis", R.string.nav_diagnosis)
+    data object Alerts : Screen("alerts", R.string.nav_alerts)
+    data object Report : Screen("report", R.string.nav_report)
 }
 
 private val bottomTabs = listOf(
@@ -92,8 +105,15 @@ fun BatteryPilotRoot(
                                     restoreState = true
                                 }
                             },
-                            icon = { tab.icon?.let { Icon(it, contentDescription = null) } },
-                            label = { Text(stringResource(tab.labelRes)) },
+                            icon = { tab.icon?.let { Icon(it, contentDescription = stringResource(tab.labelRes)) } },
+                            label = {
+                                Text(
+                                    text = stringResource(tab.labelRes),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = bpColors.accentGreen,
                                 selectedTextColor = bpColors.accentGreen,
@@ -117,6 +137,7 @@ fun BatteryPilotRoot(
             composable(Screen.Onboarding.route) {
                 OnboardingScreen(
                     container = container,
+                    onBack = null,
                     onFinish = {
                         navController.navigate(Screen.Home.route) {
                             popUpTo(Screen.Onboarding.route) { inclusive = true }
@@ -124,26 +145,69 @@ fun BatteryPilotRoot(
                     }
                 )
             }
+            composable(Screen.OnboardingGuide.route) {
+                OnboardingScreen(
+                    container = container,
+                    onBack = { navController.popBackStack() },
+                    onFinish = { navController.popBackStack() }
+                )
+            }
             composable(Screen.Home.route) {
                 DashboardScreen(
                     container = container,
                     onNavigateToHealth = { navController.navigate(Screen.Health.route) },
                     onNavigateToCharging = { navController.navigate(Screen.Charging.route) },
+                    onNavigateToTemperature = { navController.navigate(Screen.Temperature.route) },
+                    onNavigateToOvernight = { navController.navigate(Screen.Overnight.route) },
                     onNavigateToDiagnosis = { navController.navigate(Screen.Diagnosis.route) },
                     onNavigateToStatistics = { navController.navigate(Screen.Stats.route) }
                 )
             }
-            composable(Screen.Health.route) { HealthScreen(container = container) }
-            composable(Screen.Charging.route) { ChargingScreen(container = container) }
-            composable(Screen.Stats.route) { StatisticsScreen(container = container) }
+            composable(Screen.Health.route) {
+                HealthScreen(container = container)
+            }
+            composable(Screen.Charging.route) {
+                ChargingScreen(container = container)
+            }
+            composable(Screen.Stats.route) {
+                StatisticsScreen(
+                    container = container,
+                    onNavigateToReport = { navController.navigate(Screen.Report.route) }
+                )
+            }
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     container = container,
-                    onOpenOnboarding = { navController.navigate(Screen.Onboarding.route) }
+                    onNavigateToAlerts = { navController.navigate(Screen.Alerts.route) },
+                    onOpenOnboarding = { navController.navigate(Screen.OnboardingGuide.route) }
+                )
+            }
+            composable(Screen.Temperature.route) {
+                TemperatureScreen(
+                    container = container,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.Overnight.route) {
+                OvernightTestScreen(
+                    container = container,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(Screen.Diagnosis.route) {
                 DiagnosisScreen(
+                    container = container,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.Alerts.route) {
+                AlertsScreen(
+                    container = container,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.Report.route) {
+                BatteryReportScreen(
                     container = container,
                     onBack = { navController.popBackStack() }
                 )

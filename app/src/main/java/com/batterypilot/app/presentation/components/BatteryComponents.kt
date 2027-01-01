@@ -20,15 +20,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,21 +59,31 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.batterypilot.app.domain.model.DataSourceTag
 import com.batterypilot.app.domain.model.HistoryPoint
+import com.batterypilot.app.presentation.theme.BpDimens
 import com.batterypilot.app.presentation.theme.LocalBpColors
+import com.batterypilot.app.presentation.theme.PrimaryButtonShape
 import com.batterypilot.app.service.battery.MobileInfo
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.sin
 
-val CardRadius = 20.dp
+val CardRadius: Dp = BpDimens.CardRadius
 
+/**
+ * Top header for primary bottom-tab screens (24sp/32sp bold title + 12sp/16sp subtitle).
+ */
 @Composable
 fun PageHeader(
     title: String,
@@ -71,24 +92,28 @@ fun PageHeader(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = if (trailing != null) 12.dp else 0.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = if (trailing != null) 12.dp else 0.dp)
+        ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall, // 24sp bold
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                modifier = Modifier.semantics { heading() }
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         trailing?.invoke()
@@ -96,8 +121,119 @@ fun PageHeader(
 }
 
 /**
- * Reusable 190dp circular BatteryRing with optional gentle liquid wave animation while charging.
- * Automatically stops animating when screen is paused, system animations are off, or in-app toggle is off.
+ * Top header for secondary screens enforcing a >= 48dp back button target.
+ */
+@Composable
+fun SecondaryTopBar(
+    title: String,
+    subtitle: String? = null,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = PrimaryButtonShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, LocalBpColors.current.cardBorder)
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(BpDimens.MinTouchTarget)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Full-width primary action button: 52dp min height, fully rounded pill, 15sp/20sp Bold.
+ */
+@Composable
+fun PrimaryPillButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = PrimaryButtonShape,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = BpDimens.PrimaryButtonHeight)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Outlined secondary action button matching pill geometry and >= 48dp touch target.
+ */
+@Composable
+fun SecondaryPillButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = PrimaryButtonShape,
+        border = BorderStroke(1.dp, LocalBpColors.current.cardBorder),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = BpDimens.MinTouchTarget)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Reusable 190dp circular BatteryRing with 44sp/52sp bold tabular value and optional liquid wave.
+ * Stops animating when hidden, when system "remove animations" is enabled, or when toggled off.
+ * Safely adapts inner font scale when system font scale exceeds 1.35x so text never clips the ring.
  */
 @Composable
 fun BatteryRing(
@@ -106,12 +242,13 @@ fun BatteryRing(
     secondaryText: String,
     isCharging: Boolean = false,
     isWarning: Boolean = false,
-    size: Dp = 190.dp,
+    size: Dp = BpDimens.RingSize,
     modifier: Modifier = Modifier
 ) {
     val bpColors = LocalBpColors.current
     val animationsActive = LocalAnimationsActive.current
     val clamped = progress.coerceIn(0f, 1f)
+    val fontScale = LocalDensity.current.fontScale
 
     val animatedSweep by animateFloatAsState(
         targetValue = clamped * 360f,
@@ -135,9 +272,18 @@ fun BatteryRing(
     val activeColor = if (isWarning) bpColors.warningOrange else bpColors.accentGreen
     val trackColor = bpColors.ringTrack
 
+    // Inside a fixed 190dp geometric ring, moderate extreme 200% font scaling so digits fit cleanly.
+    val basePrimaryStyle = MaterialTheme.typography.displaySmall
+    val ringTextStyle = if (primaryText.length >= 6 || fontScale > 1.35f) {
+        val scaledSp = (32f / fontScale.coerceAtLeast(1f) * fontScale.coerceAtMost(1.25f)).coerceIn(22f, 36f)
+        basePrimaryStyle.copy(fontSize = scaledSp.sp, lineHeight = (scaledSp + 8f).sp)
+    } else {
+        basePrimaryStyle
+    }
+
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(size)) {
-            val strokePx = 12.dp.toPx()
+            val strokePx = BpDimens.RingStroke.toPx()
             val inset = strokePx / 2f
             val arcSize = Size(this.size.width - strokePx, this.size.height - strokePx)
 
@@ -189,18 +335,23 @@ fun BatteryRing(
             )
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 16.dp)) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        ) {
             SmoothNumberText(
                 text = primaryText,
-                style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp),
-                color = MaterialTheme.colorScheme.onBackground
+                style = ringTextStyle,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = secondaryText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -208,7 +359,7 @@ fun BatteryRing(
 }
 
 /**
- * Reusable 2-column grid StatTile: 12sp label, 20sp bold value, 20dp corner radius.
+ * Reusable 2-column grid StatTile: 12sp/16sp label, 20sp/28sp bold tabular value, 20dp radius.
  */
 @Composable
 fun StatTile(
@@ -217,46 +368,59 @@ fun StatTile(
     caption: String? = null,
     isWarning: Boolean = false,
     animateValue: Boolean = false,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val bpColors = LocalBpColors.current
     val valueColor = if (isWarning) bpColors.warningOrange else MaterialTheme.colorScheme.onSurface
+    val cardMod = if (onClick != null) {
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = BpDimens.MinTouchTarget)
+            .clickable(onClick = onClick)
+    } else {
+        modifier.fillMaxWidth()
+    }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = cardMod,
         shape = RoundedCornerShape(CardRadius),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, bpColors.cardBorder)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            modifier = Modifier.padding(BpDimens.TilePadding),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (animateValue) {
                 SmoothNumberText(
                     text = value,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                    color = valueColor
+                    style = MaterialTheme.typography.titleLarge,
+                    color = valueColor,
+                    maxLines = 2
                 )
             } else {
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleLarge,
                     color = valueColor,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (caption != null) {
+            if (!caption.isNullOrBlank()) {
                 Text(
                     text = caption,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                    maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -264,14 +428,23 @@ fun StatTile(
     }
 }
 
+/**
+ * Equal-height 2-column grid row using IntrinsicSize.Max and 12dp gutter.
+ */
 @Composable
 fun StatTileRow(
     left: @Composable (Modifier) -> Unit,
-    right: @Composable (Modifier) -> Unit
+    right: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        left(Modifier.weight(1f))
-        right(Modifier.weight(1f))
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(BpDimens.TileGap)
+    ) {
+        left(Modifier.weight(1f).fillMaxHeight())
+        right(Modifier.weight(1f).fillMaxHeight())
     }
 }
 
@@ -281,7 +454,20 @@ data class BarDatum(
 )
 
 /**
- * Reusable BarChartCard with smooth 260ms draw-in reveal animation.
+ * Reusable ChartCard container supporting bar charts and line charts with unified 20dp radius and 16dp padding.
+ */
+@Composable
+fun ChartCard(
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    CleanSectionCard(title = title, meta = subtitle, modifier = modifier, content = content)
+}
+
+/**
+ * Reusable animated BarChartCard built on ChartCard (260ms draw-in reveal animation).
  */
 @Composable
 fun BarChartCard(
@@ -290,6 +476,7 @@ fun BarChartCard(
     data: List<BarDatum>,
     unitLabel: String,
     barColor: Color? = null,
+    emptyText: String = "Not available — more readings needed",
     modifier: Modifier = Modifier
 ) {
     val bpColors = LocalBpColors.current
@@ -303,13 +490,20 @@ fun BarChartCard(
         label = "bar_draw_in"
     )
 
-    CleanSectionCard(title = title, meta = subtitle, modifier = modifier) {
+    ChartCard(title = title, subtitle = subtitle, modifier = modifier) {
         if (data.isEmpty()) {
-            Box(modifier = Modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 104.dp)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    text = "Not available — more readings needed",
+                    text = emptyText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
         } else {
@@ -318,43 +512,57 @@ fun BarChartCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Peak ${String.format("%.1f", maxVal)} $unitLabel", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${data.size} points", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = "Peak ${String.format(Locale.US, "%.1f", maxVal)} $unitLabel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "${data.size} points",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Canvas(modifier = Modifier.fillMaxWidth().height(124.dp)) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(128.dp)
+            ) {
                 val count = data.size
                 val slotW = size.width / count
                 val barW = (slotW * 0.56f).coerceIn(8f, 36.dp.toPx())
+                val drawableH = size.height - 6.dp.toPx()
                 data.forEachIndexed { idx, datum ->
                     val norm = (datum.value / maxVal).coerceIn(0f, 1f) * progress
-                    val h = (size.height - 6.dp.toPx()) * norm
+                    val h = drawableH * norm
                     val x = idx * slotW + (slotW - barW) / 2f
-                    // Track slot
                     drawRoundRect(
                         color = bpColors.ringTrack.copy(alpha = 0.45f),
                         topLeft = Offset(x, 0f),
-                        size = Size(barW, size.height - 6.dp.toPx()),
+                        size = Size(barW, drawableH),
                         cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
                     )
-                    // Active bar
                     if (h > 2f) {
                         drawRoundRect(
                             color = resolvedColor,
-                            topLeft = Offset(x, size.height - 6.dp.toPx() - h),
+                            topLeft = Offset(x, drawableH - h),
                             size = Size(barW, h),
                             cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
                         )
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 val shown = if (data.size <= 6) data else listOf(data.first(), data[data.size / 2], data.last())
                 shown.forEach { datum ->
                     Text(
                         text = datum.label,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
@@ -365,7 +573,7 @@ fun BarChartCard(
 }
 
 /**
- * Reusable SettingRow enforcing >= 48dp minimum touch target.
+ * Reusable SettingRow enforcing >= 48dp touch target, generous vertical padding, and 200% font scale safety.
  */
 @Composable
 fun SettingRow(
@@ -375,18 +583,39 @@ fun SettingRow(
     trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val rowMod = if (onClick != null) modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick)
-    else modifier.fillMaxWidth().heightIn(min = 48.dp)
+    val rowMod = if (onClick != null) {
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = BpDimens.MinTouchTarget)
+            .clickable(onClick = onClick)
+    } else {
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = BpDimens.MinTouchTarget)
+    }
 
     Row(
-        modifier = rowMod.padding(vertical = 6.dp),
+        modifier = rowMod.padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = if (trailing != null) 12.dp else 0.dp)) {
-            Text(text = title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle != null) {
-                Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = if (trailing != null) 12.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         trailing?.invoke()
@@ -398,11 +627,21 @@ fun SmoothNumberText(
     text: String,
     style: TextStyle,
     color: Color,
+    textAlign: TextAlign = TextAlign.Start,
+    maxLines: Int = 1,
     modifier: Modifier = Modifier
 ) {
     val animationsActive = LocalAnimationsActive.current
     if (!animationsActive) {
-        Text(text = text, style = style, color = color, maxLines = 1, modifier = modifier)
+        Text(
+            text = text,
+            style = style,
+            color = color,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier
+        )
         return
     }
     AnimatedContent(
@@ -414,7 +653,14 @@ fun SmoothNumberText(
         label = "smooth_number",
         modifier = modifier
     ) { target ->
-        Text(text = target, style = style, color = color, maxLines = 1)
+        Text(
+            text = target,
+            style = style,
+            color = color,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -432,7 +678,7 @@ fun CleanSectionCard(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, bpColors.cardBorder)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(BpDimens.CardPadding)) {
             if (title != null || meta != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -440,13 +686,23 @@ fun CleanSectionCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (title != null) {
-                        Text(text = title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f).padding(end = if (meta != null) 8.dp else 0.dp)
+                        )
                     }
                     if (meta != null) {
-                        Text(text = meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = meta,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.End
+                        )
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
             content()
         }
@@ -462,24 +718,47 @@ fun MetricRowItem(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = 5.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (sourceTag != null) {
                 Text(
                     text = sourceTag.name.lowercase().replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                 )
             }
         }
+        val valueStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
         if (animateValue) {
-            SmoothNumberText(text = value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface)
+            SmoothNumberText(
+                text = value,
+                style = valueStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End,
+                maxLines = 2
+            )
         } else {
-            Text(text = value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = value,
+                style = valueStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End,
+                maxLines = 2
+            )
         }
     }
 }
@@ -489,12 +768,24 @@ fun LightweightLineChart(
     points: List<HistoryPoint>,
     unitLabel: String,
     lineColor: Color = LocalBpColors.current.accentGreen,
+    emptyText: String = "Not available — more readings needed",
     modifier: Modifier = Modifier
 ) {
     val bpColors = LocalBpColors.current
     if (points.size < 2) {
-        Box(modifier = modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
-            Text("Not available — more readings needed", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = 104.dp)
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = emptyText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
         return
     }
@@ -512,13 +803,30 @@ fun LightweightLineChart(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Max ${String.format("%.1f", maxVal)} $unitLabel", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Min ${String.format("%.1f", minVal)} $unitLabel", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = "Max ${String.format(Locale.US, "%.1f", maxVal)} $unitLabel",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "Min ${String.format(Locale.US, "%.1f", minVal)} $unitLabel",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Canvas(modifier = Modifier.fillMaxWidth().height(124.dp)) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(128.dp)
+        ) {
             listOf(0f, 0.5f, 1f).forEach { r ->
-                drawLine(color = bpColors.ringTrack, start = Offset(0f, size.height * r), end = Offset(size.width, size.height * r), strokeWidth = 1.dp.toPx())
+                drawLine(
+                    color = bpColors.ringTrack,
+                    start = Offset(0f, size.height * r),
+                    end = Offset(size.width, size.height * r),
+                    strokeWidth = 1.dp.toPx()
+                )
             }
             val visibleCount = (points.size * drawProgress).toInt().coerceIn(2, points.size)
             val path = Path()
@@ -528,14 +836,23 @@ fun LightweightLineChart(
                 val y = size.height - (yNorm * (size.height - 12f) + 6f)
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path = path, color = lineColor, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(
+                path = path,
+                color = lineColor,
+                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+            )
         }
     }
 }
 
 @Composable
-fun MobileInfoCard(info: MobileInfo, batteryTech: String?, modifier: Modifier = Modifier) {
-    CleanSectionCard(title = "Mobile Information", meta = info.apiLevel, modifier = modifier) {
+fun MobileInfoCard(
+    info: MobileInfo,
+    batteryTech: String?,
+    title: String = "Mobile Information",
+    modifier: Modifier = Modifier
+) {
+    CleanSectionCard(title = title, meta = info.apiLevel, modifier = modifier) {
         MetricRowItem("Brand / Manufacturer", "${info.brand} (${info.manufacturer})")
         MetricRowItem("Model / Device", "${info.model} (${info.device})")
         MetricRowItem("Android Version", "${info.androidVersion} (${info.apiLevel})")
