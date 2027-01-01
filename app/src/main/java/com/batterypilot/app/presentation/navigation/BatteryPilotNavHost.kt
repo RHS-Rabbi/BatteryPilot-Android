@@ -6,26 +6,28 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -45,24 +47,22 @@ import com.batterypilot.app.presentation.report.BatteryReportScreen
 import com.batterypilot.app.presentation.settings.SettingsScreen
 import com.batterypilot.app.presentation.statistics.StatisticsScreen
 import com.batterypilot.app.presentation.temperature.TemperatureScreen
+import com.batterypilot.app.presentation.theme.BpDimens
 import com.batterypilot.app.presentation.theme.LocalBpColors
 
 sealed class Screen(
     val route: String,
-    @StringRes val labelRes: Int,
-    val icon: ImageVector? = null
+    @StringRes val labelRes: Int
 ) {
     data object Onboarding : Screen("onboarding", R.string.app_name)
     data object OnboardingGuide : Screen("onboarding_guide", R.string.app_name)
 
-    // Primary bottom navigation destinations
-    data object Home : Screen("home", R.string.nav_home, Icons.Outlined.Home)
-    data object Health : Screen("health", R.string.nav_health, Icons.Outlined.FavoriteBorder)
-    data object Charging : Screen("charging", R.string.nav_charging, Icons.Outlined.BatteryChargingFull)
-    data object Stats : Screen("statistics", R.string.nav_statistics, Icons.Outlined.Analytics)
-    data object Settings : Screen("settings", R.string.nav_settings, Icons.Outlined.Settings)
+    data object Home : Screen("home", R.string.nav_home)
+    data object Health : Screen("health", R.string.nav_health)
+    data object Charging : Screen("charging", R.string.nav_charging)
+    data object Stats : Screen("statistics", R.string.nav_statistics)
+    data object Settings : Screen("settings", R.string.nav_settings)
 
-    // Secondary destinations (each has a back button)
     data object Temperature : Screen("temperature", R.string.nav_temperature)
     data object Overnight : Screen("overnight", R.string.nav_overnight)
     data object Diagnosis : Screen("diagnosis", R.string.nav_diagnosis)
@@ -93,35 +93,42 @@ fun BatteryPilotRoot(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (bottomTabs.any { it.route == currentRoute }) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     bottomTabs.forEach { tab ->
                         val selected = currentRoute == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
+                        val pillShape = RoundedCornerShape(BpDimens.BottomNavPillRadius)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = BpDimens.MinTouchTarget)
+                                .clip(pillShape)
+                                .background(if (selected) bpColors.navSelectedPill else Color.Transparent)
+                                .clickable {
+                                    navController.navigate(tab.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
                                 }
-                            },
-                            icon = { tab.icon?.let { Icon(it, contentDescription = stringResource(tab.labelRes)) } },
-                            label = {
-                                Text(
-                                    text = stringResource(tab.labelRes),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = bpColors.accentGreen,
-                                selectedTextColor = bpColors.accentGreen,
-                                indicatorColor = bpColors.navSelectedPill,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                .padding(horizontal = 4.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(tab.labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) bpColors.accentGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                        )
+                        }
                     }
                 }
             }

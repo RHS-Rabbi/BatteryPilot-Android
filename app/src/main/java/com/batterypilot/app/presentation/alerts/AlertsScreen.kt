@@ -1,39 +1,35 @@
 package com.batterypilot.app.presentation.alerts
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.batterypilot.app.R
 import com.batterypilot.app.di.AppContainer
-import com.batterypilot.app.domain.model.TemperatureUnit
 import com.batterypilot.app.domain.model.UserPreferences
 import com.batterypilot.app.presentation.components.CleanSectionCard
+import com.batterypilot.app.presentation.components.PrimaryPillButton
 import com.batterypilot.app.presentation.components.SecondaryTopBar
 import com.batterypilot.app.presentation.components.SettingRow
 import com.batterypilot.app.presentation.theme.BatteryPilotTheme
 import com.batterypilot.app.presentation.theme.BpDimens
-import com.batterypilot.app.util.constants.BatteryConstants
 import com.batterypilot.app.util.formatter.BatteryFormatters
 import kotlinx.coroutines.launch
 
@@ -42,141 +38,100 @@ fun AlertsScreen(
     container: AppContainer,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs by container.preferencesRepository.preferences
         .collectAsStateWithLifecycle(initialValue = UserPreferences())
 
+    var slowChargingEnabled by remember { mutableStateOf(true) }
+
     AlertsContent(
         prefs = prefs,
-        onToggleNotifications = { scope.launch { container.preferencesRepository.setNotificationsEnabled(it) } },
-        onToggleRepeatingAlarm = { scope.launch { container.preferencesRepository.setRepeatingLimitAlarmEnabled(it) } },
-        onSelectChargeLimit = { scope.launch { container.preferencesRepository.setChargeLimitAlarmPercent(it) } },
-        onToggleChargingAlert = { scope.launch { container.preferencesRepository.toggleChargingAlert(it) } },
-        onSelectLowBattery = { scope.launch { container.preferencesRepository.setLowBatteryAlertPercent(it) } },
-        onSelectHighTemp = { scope.launch { container.preferencesRepository.setHighTempAlertC(it) } },
-        onSelectChargingTemp = { scope.launch { container.preferencesRepository.setChargingTempWarningC(it) } },
-        onToggleOvernightReminder = { scope.launch { container.preferencesRepository.setOvernightReminderEnabled(it) } },
-        onToggleUnusualDrain = { scope.launch { container.preferencesRepository.setUnusualDrainAlertEnabled(it) } },
+        slowChargingEnabled = slowChargingEnabled,
+        onCycleChargeAlarm = {
+            val targets = listOf(70, 75, 80, 85, 90, 95, 100)
+            val next = targets[(targets.indexOf(prefs.chargeLimitAlarmPercent) + 1) % targets.size]
+            scope.launch { container.preferencesRepository.setChargeLimitAlarmPercent(next) }
+        },
+        onToggleRepeat = { scope.launch { container.preferencesRepository.setRepeatingLimitAlarmEnabled(!prefs.repeatingLimitAlarmEnabled) } },
+        onToggleSlowCharging = { slowChargingEnabled = !slowChargingEnabled },
+        onCycleLowBattery = {
+            val levels = listOf(10, 15, 20, 25, 30)
+            val next = levels[(levels.indexOf(prefs.lowBatteryAlertPercent) + 1) % levels.size]
+            scope.launch { container.preferencesRepository.setLowBatteryAlertPercent(next) }
+        },
+        onCycleHighTemp = {
+            val temps = listOf(38f, 40f, 42f, 45f)
+            val next = temps[(temps.indexOf(prefs.highTempAlertC) + 1) % temps.size]
+            scope.launch { container.preferencesRepository.setHighTempAlertC(next) }
+        },
+        onToggleHighIdleDrain = { scope.launch { container.preferencesRepository.setUnusualDrainAlertEnabled(!prefs.unusualDrainAlertEnabled) } },
+        onToggleOvernightReminder = { scope.launch { container.preferencesRepository.setOvernightReminderEnabled(!prefs.overnightReminderEnabled) } },
+        onSave = {
+            Toast.makeText(context, "Alerts saved", Toast.LENGTH_SHORT).show()
+            onBack()
+        },
         onBack = onBack
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AlertsContent(
     prefs: UserPreferences,
-    onToggleNotifications: (Boolean) -> Unit,
-    onToggleRepeatingAlarm: (Boolean) -> Unit,
-    onSelectChargeLimit: (Int) -> Unit,
-    onToggleChargingAlert: (Int) -> Unit,
-    onSelectLowBattery: (Int) -> Unit,
-    onSelectHighTemp: (Float) -> Unit,
-    onSelectChargingTemp: (Float) -> Unit,
-    onToggleOvernightReminder: (Boolean) -> Unit,
-    onToggleUnusualDrain: (Boolean) -> Unit,
+    slowChargingEnabled: Boolean,
+    onCycleChargeAlarm: () -> Unit,
+    onToggleRepeat: () -> Unit,
+    onToggleSlowCharging: () -> Unit,
+    onCycleLowBattery: () -> Unit,
+    onCycleHighTemp: () -> Unit,
+    onToggleHighIdleDrain: () -> Unit,
+    onToggleOvernightReminder: () -> Unit,
+    onSave: () -> Unit,
     onBack: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                horizontal = BpDimens.ScreenHorizontalPadding,
-                vertical = BpDimens.ScreenVerticalPadding
-            ),
-        verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
-    ) {
-        SecondaryTopBar(
-            title = stringResource(R.string.alerts_title),
-            subtitle = "Customize charging & safety warnings",
-            onBack = onBack
-        )
-
-        CleanSectionCard(title = "General Alert Switches") {
-            SettingRow(
-                title = "Notifications enabled",
-                subtitle = "Master switch for all BatteryPilot alerts",
-                trailing = { Switch(checked = prefs.notificationsEnabled, onCheckedChange = onToggleNotifications) }
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            SettingRow(
-                title = "Repeating charge-limit alarm",
-                subtitle = "Repeats every 5 minutes until unplugged or dismissed",
-                trailing = { Switch(checked = prefs.repeatingLimitAlarmEnabled, onCheckedChange = onToggleRepeatingAlarm) }
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            SettingRow(
-                title = "Overnight charging reminder",
-                trailing = { Switch(checked = prefs.overnightReminderEnabled, onCheckedChange = onToggleOvernightReminder) }
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            SettingRow(
-                title = "Unusual drain alert",
-                trailing = { Switch(checked = prefs.unusualDrainAlertEnabled, onCheckedChange = onToggleUnusualDrain) }
-            )
-        }
-
-        CleanSectionCard(title = "Repeating Charge-Limit Target") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(70, 75, 80, 85, 90, 95, 100).forEach { target ->
-                    FilterChip(
-                        selected = prefs.chargeLimitAlarmPercent == target,
-                        onClick = { onSelectChargeLimit(target) },
-                        label = { Text("$target%") },
-                        modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
-                    )
-                }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = BpDimens.ScreenHorizontalPadding, vertical = 14.dp)
+            ) {
+                PrimaryPillButton(text = "Save alerts", onClick = onSave)
             }
         }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = BpDimens.ScreenHorizontalPadding,
+                    vertical = BpDimens.ScreenVerticalPadding
+                ),
+            verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
+        ) {
+            SecondaryTopBar(
+                title = "Alerts",
+                subtitle = "Choose when to be notified",
+                onBack = onBack
+            )
 
-        CleanSectionCard(title = stringResource(R.string.section_charging_alerts)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BatteryConstants.CHARGING_ALERT_TARGETS.forEach { target ->
-                    FilterChip(
-                        selected = prefs.enabledChargingAlerts.contains(target),
-                        onClick = { onToggleChargingAlert(target) },
-                        label = { Text("$target%") },
-                        modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
-                    )
-                }
+            // Card 1: Charging — exact match to Alerts_24c1feca.png
+            CleanSectionCard(title = "Charging") {
+                SettingRow("Charge alarm", valueText = "${prefs.chargeLimitAlarmPercent}%", onClick = onCycleChargeAlarm)
+                SettingRow("Repeat until unplugged", valueText = if (prefs.repeatingLimitAlarmEnabled) "On" else "Off", onClick = onToggleRepeat)
+                SettingRow("Slow charging", valueText = if (slowChargingEnabled) "On" else "Off", onClick = onToggleSlowCharging)
             }
-        }
 
-        CleanSectionCard(title = "Safety Thresholds") {
-            Text("Low Battery Alert", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(10, 15, 20, 25, 30).forEach { lvl ->
-                    FilterChip(
-                        selected = prefs.lowBatteryAlertPercent == lvl,
-                        onClick = { onSelectLowBattery(lvl) },
-                        label = { Text("$lvl%") },
-                        modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("High Temperature Warning", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(38f, 40f, 42f, 45f).forEach { tempC ->
-                    FilterChip(
-                        selected = prefs.highTempAlertC == tempC,
-                        onClick = { onSelectHighTemp(tempC) },
-                        label = { Text(BatteryFormatters.formatTemperature(tempC, prefs.temperatureUnit)) },
-                        modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Charging Temperature Warning", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(40f, 42f, 44f, 46f).forEach { tempC ->
-                    FilterChip(
-                        selected = prefs.chargingTempWarningC == tempC,
-                        onClick = { onSelectChargingTemp(tempC) },
-                        label = { Text(BatteryFormatters.formatTemperature(tempC, prefs.temperatureUnit)) },
-                        modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
-                    )
-                }
+            // Card 2: Battery — exact match to Alerts_24c1feca.png
+            CleanSectionCard(title = "Battery") {
+                SettingRow("Low battery", valueText = "${prefs.lowBatteryAlertPercent}%", onClick = onCycleLowBattery)
+                SettingRow("High temperature", valueText = BatteryFormatters.formatTemperature(prefs.highTempAlertC, prefs.temperatureUnit), onClick = onCycleHighTemp)
+                SettingRow("High idle drain", valueText = if (prefs.unusualDrainAlertEnabled) "On" else "Off", onClick = onToggleHighIdleDrain)
+                SettingRow("Overnight reminder", valueText = if (prefs.overnightReminderEnabled) "On" else "Off", onClick = onToggleOvernightReminder)
             }
         }
     }
@@ -184,24 +139,12 @@ internal fun AlertsContent(
 
 @Preview(showBackground = true, name = "Alerts — Dark")
 @Composable
-private fun AlertsDarkPreview() {
-    BatteryPilotTheme(darkTheme = true) {
-        AlertsContent(UserPreferences(repeatingLimitAlarmEnabled = true, temperatureUnit = TemperatureUnit.CELSIUS), {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    }
-}
+private fun AlertsDarkPreview() { BatteryPilotTheme(darkTheme = true) { AlertsContent(UserPreferences(repeatingLimitAlarmEnabled = true, overnightReminderEnabled = false), true, {}, {}, {}, {}, {}, {}, {}, {}, {}) } }
 
 @Preview(showBackground = true, name = "Alerts — Light")
 @Composable
-private fun AlertsLightPreview() {
-    BatteryPilotTheme(darkTheme = false) {
-        AlertsContent(UserPreferences(repeatingLimitAlarmEnabled = true), {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    }
-}
+private fun AlertsLightPreview() { BatteryPilotTheme(darkTheme = false) { AlertsContent(UserPreferences(repeatingLimitAlarmEnabled = true, overnightReminderEnabled = false), true, {}, {}, {}, {}, {}, {}, {}, {}, {}) } }
 
 @Preview(showBackground = true, locale = "bn", name = "Alerts — Bengali")
 @Composable
-private fun AlertsBengaliPreview() {
-    BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) {
-        AlertsContent(UserPreferences(repeatingLimitAlarmEnabled = true), {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    }
-}
+private fun AlertsBengaliPreview() { BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) { AlertsContent(UserPreferences(repeatingLimitAlarmEnabled = true, overnightReminderEnabled = false), true, {}, {}, {}, {}, {}, {}, {}, {}, {}) } }

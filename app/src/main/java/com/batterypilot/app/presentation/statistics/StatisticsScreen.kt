@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -109,14 +107,20 @@ internal fun StatisticsContent(
     val dailyUsageBars = remember(snapshots) { computeDailyUsageBars(snapshots) }
     val maxTempBars = remember(snapshots, temperatureUnit) { computeDailyMaxTempBars(snapshots, temperatureUnit) }
 
+    val rangeLabel = when (selectedFilter) {
+        TimeRangeFilter.TODAY -> "Today"
+        TimeRangeFilter.YESTERDAY -> "Yesterday"
+        TimeRangeFilter.LAST_7_DAYS -> "Last 7 days"
+        TimeRangeFilter.LAST_30_DAYS -> "Last 30 days"
+        TimeRangeFilter.ALL_TIME -> "All time"
+    }
+
     val levelPoints = remember(snapshots) { snapshots.takeLast(60).map { HistoryPoint(it.timestampMs, it.levelPercent.toDouble()) } }
     val voltagePoints = remember(snapshots) { snapshots.filter { it.voltageMv != null }.takeLast(60).map { HistoryPoint(it.timestampMs, it.voltageMv!! / 1000.0) } }
     val tempPoints = remember(tempStats.history, temperatureUnit) {
         tempStats.history.map {
-            val valConv = if (temperatureUnit == TemperatureUnit.FAHRENHEIT) {
-                BatteryCalculators.celsiusToFahrenheit(it.value.toFloat()).toDouble()
-            } else it.value
-            it.copy(value = valConv)
+            val v = if (temperatureUnit == TemperatureUnit.FAHRENHEIT) BatteryCalculators.celsiusToFahrenheit(it.value.toFloat()).toDouble() else it.value
+            it.copy(value = v)
         }
     }
     val tempUnitSymbol = if (temperatureUnit == TemperatureUnit.FAHRENHEIT) "°F" else "°C"
@@ -132,38 +136,18 @@ internal fun StatisticsContent(
         verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
     ) {
         PageHeader(
-            title = stringResource(R.string.statistics_title),
-            subtitle = "${snapshots.size} recorded snapshots"
+            title = "Statistics",
+            subtitle = rangeLabel
         )
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TimeRangeFilter.entries.forEach { filter ->
-                val label = when (filter) {
-                    TimeRangeFilter.TODAY -> "Today"
-                    TimeRangeFilter.YESTERDAY -> "Yesterday"
-                    TimeRangeFilter.LAST_7_DAYS -> "7 Days"
-                    TimeRangeFilter.LAST_30_DAYS -> "30 Days"
-                    TimeRangeFilter.ALL_TIME -> "All"
-                }
-                FilterChip(
-                    selected = selectedFilter == filter,
-                    onClick = { onSelectFilter(filter) },
-                    label = { Text(label) },
-                    modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
-                )
-            }
-        }
-
         BarChartCard(
-            title = "Daily Battery Usage",
-            subtitle = "Total % drained",
+            title = "Daily usage",
             data = dailyUsageBars,
             unitLabel = "%"
         )
 
         BarChartCard(
-            title = "Daily Max Temperature",
-            subtitle = "Peak sensor reading",
+            title = "Max temperature",
             data = maxTempBars,
             unitLabel = tempUnitSymbol,
             barColor = bpColors.warningOrange
@@ -172,17 +156,15 @@ internal fun StatisticsContent(
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = "Screen-On Drain",
-                    value = drain.screenOnDrainPerHour?.let { String.format(Locale.US, "%.1f%%/hr", it) } ?: notAvailable,
-                    caption = "Active display",
+                    label = "Screen-on drain",
+                    value = drain.screenOnDrainPerHour?.let { String.format(Locale.US, "%.1f%%/h", it) } ?: notAvailable,
                     modifier = mod
                 )
             },
             right = { mod ->
                 StatTile(
-                    label = "Screen-Off Drain",
-                    value = drain.screenOffDrainPerHour?.let { String.format(Locale.US, "%.2f%%/hr", it) } ?: notAvailable,
-                    caption = "Standby / idle",
+                    label = "Screen-off drain",
+                    value = drain.screenOffDrainPerHour?.let { String.format(Locale.US, "%.1f%%/h", it) } ?: notAvailable,
                     modifier = mod
                 )
             }
@@ -191,92 +173,70 @@ internal fun StatisticsContent(
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = "Deep Sleep",
-                    value = drain.avgDeepSleepPercent?.let { String.format(Locale.US, "%.1f%%", it) } ?: notAvailable,
-                    caption = "Overnight avg",
+                    label = "Deep sleep",
+                    value = drain.avgDeepSleepPercent?.let { String.format(Locale.US, "%.0f%%", it) } ?: notAvailable,
                     modifier = mod
                 )
             },
             right = { mod ->
                 StatTile(
-                    label = "Screen Time",
+                    label = "Screen time/day",
                     value = if (drain.screenOnDurationMs > 0L) BatteryFormatters.formatDuration(drain.screenOnDurationMs) else notAvailable,
-                    caption = "Tracked period",
                     modifier = mod
                 )
             }
         )
 
-        // Direct link from Stats -> Battery Report
+        // Exact "Overnight test" card matching Statistics_ba738a32.png
+        CleanSectionCard(title = "Overnight test") {
+            if (latestOvernightTest == null) {
+                Text(
+                    text = "No completed test yet",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val hours = (latestOvernightTest.durationMs / 3_600_000L).coerceAtLeast(1L)
+                MetricRowItem(
+                    label = "${latestOvernightTest.startLevelPercent}% to ${latestOvernightTest.endLevelPercent ?: "--"}%, $hours h",
+                    value = latestOvernightTest.avgDrainPerHour?.let { String.format(Locale.US, "%.2f%%/h", it) } ?: notAvailable
+                )
+            }
+        }
+
+        // Below-fold report link, range filters & detailed graphs
         PrimaryPillButton(
             text = stringResource(R.string.action_open_report),
             onClick = onNavigateToReport
         )
 
-        CleanSectionCard(
-            title = stringResource(R.string.section_overnight_test),
-            meta = if (latestOvernightTest != null) "Latest result" else "No completed test"
-        ) {
-            if (latestOvernightTest == null) {
-                Text(
-                    text = "Run an Overnight Drain Test from Home to measure standby loss and deep sleep percentage.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                MetricRowItem(
-                    label = "Level Change",
-                    value = "${latestOvernightTest.startLevelPercent}% → ${latestOvernightTest.endLevelPercent?.let { "$it%" } ?: notAvailable}"
-                )
-                MetricRowItem(
-                    label = "Duration",
-                    value = BatteryFormatters.formatDuration(latestOvernightTest.durationMs)
-                )
-                MetricRowItem(
-                    label = "Total Drain",
-                    value = latestOvernightTest.totalDrainPercent?.let { "$it%" } ?: notAvailable
-                )
-                MetricRowItem(
-                    label = "Average Drain Rate",
-                    value = latestOvernightTest.avgDrainPerHour?.let { String.format(Locale.US, "%.2f%%/hr", it) } ?: notAvailable
-                )
-                MetricRowItem(
-                    label = "Deep Sleep",
-                    value = latestOvernightTest.deepSleepPercent?.let { String.format(Locale.US, "%.1f%%", it) } ?: notAvailable
-                )
+        CleanSectionCard(title = "Time range") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimeRangeFilter.entries.forEach { filter ->
+                    val label = when (filter) {
+                        TimeRangeFilter.TODAY -> "Today"
+                        TimeRangeFilter.YESTERDAY -> "Yesterday"
+                        TimeRangeFilter.LAST_7_DAYS -> "7d"
+                        TimeRangeFilter.LAST_30_DAYS -> "30d"
+                        TimeRangeFilter.ALL_TIME -> "All"
+                    }
+                    FilterChip(
+                        selected = selectedFilter == filter,
+                        onClick = { onSelectFilter(filter) },
+                        label = { Text(label) },
+                        modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
+                    )
+                }
             }
         }
 
-        CleanSectionCard(title = stringResource(R.string.section_drain_analyzer)) {
-            MetricRowItem("Hourly battery drain", drain.hourlyDrainPercent?.let { String.format(Locale.US, "%.2f%%/hr", it) } ?: notAvailable)
-            MetricRowItem("Projected daily drain", drain.dailyDrainPercent?.let { String.format(Locale.US, "%.1f%%/day", it) } ?: notAvailable)
-            MetricRowItem("Overnight drain avg", drain.overnightDrainAvgPerHour?.let { String.format(Locale.US, "%.2f%%/hr", it) } ?: notAvailable)
-            MetricRowItem("Avg discharge rate", drain.dischargeRateMa?.let { BatteryFormatters.formatCurrentMa(it) } ?: notAvailable)
-            MetricRowItem("Avg charging duration", BatteryFormatters.formatDuration(drain.avgChargingDurationMs))
-            MetricRowItem("Tracked screen-off time", BatteryFormatters.formatDuration(drain.screenOffDurationMs))
-        }
-
-        CleanSectionCard(title = stringResource(R.string.section_temperature_monitor)) {
-            MetricRowItem("Current temperature", tempStats.currentC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: notAvailable)
-            MetricRowItem("Min / Max", "${tempStats.minC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: notAvailable} / ${tempStats.maxC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: notAvailable}")
-            MetricRowItem("Average temperature", tempStats.avgC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: notAvailable)
-            MetricRowItem("Charging avg", tempStats.avgChargingC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: notAvailable)
-            MetricRowItem("Discharging avg", tempStats.avgDischargingC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: notAvailable)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Note: Battery sensor temperature does not represent the entire device's internal CPU/motherboard temperature.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        ChartCard(title = "Battery Temperature Graph", subtitle = tempUnitSymbol) {
+        ChartCard(title = "Temperature history", subtitle = tempUnitSymbol) {
             LightweightLineChart(points = tempPoints, unitLabel = tempUnitSymbol, lineColor = bpColors.warningOrange)
         }
-        ChartCard(title = "Battery Voltage Graph", subtitle = "V") {
+        ChartCard(title = "Voltage history", subtitle = "V") {
             LightweightLineChart(points = voltagePoints, unitLabel = "V")
         }
-        ChartCard(title = "Battery Percentage Graph", subtitle = "%") {
+        ChartCard(title = "Battery level", subtitle = "%") {
             LightweightLineChart(points = levelPoints, unitLabel = "%")
         }
     }
@@ -286,21 +246,15 @@ private fun computeDailyUsageBars(snapshots: List<BatterySnapshot>): List<BarDat
     if (snapshots.size < 2) return emptyList()
     val dayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     val dayLabel = SimpleDateFormat("EEE", Locale.US)
-    return snapshots
-        .groupBy { dayKey.format(Date(it.timestampMs)) }
-        .toSortedMap()
-        .entries
-        .toList()
-        .takeLast(7)
-        .map { (_, items) ->
-            val ordered = items.sortedBy { it.timestampMs }
-            var drained = 0f
-            for (i in 1 until ordered.size) {
-                val diff = ordered[i - 1].levelPercent - ordered[i].levelPercent
-                if (diff > 0) drained += diff
-            }
-            BarDatum(label = dayLabel.format(Date(ordered.first().timestampMs)), value = drained)
+    return snapshots.groupBy { dayKey.format(Date(it.timestampMs)) }.toSortedMap().entries.toList().takeLast(7).map { (_, items) ->
+        val ordered = items.sortedBy { it.timestampMs }
+        var drained = 0f
+        for (i in 1 until ordered.size) {
+            val diff = ordered[i - 1].levelPercent - ordered[i].levelPercent
+            if (diff > 0) drained += diff
         }
+        BarDatum(dayLabel.format(Date(ordered.first().timestampMs)), drained)
+    }
 }
 
 private fun computeDailyMaxTempBars(snapshots: List<BatterySnapshot>, unit: TemperatureUnit): List<BarDatum> {
@@ -308,69 +262,46 @@ private fun computeDailyMaxTempBars(snapshots: List<BatterySnapshot>, unit: Temp
     if (withTemp.isEmpty()) return emptyList()
     val dayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     val dayLabel = SimpleDateFormat("EEE", Locale.US)
-    return withTemp
-        .groupBy { dayKey.format(Date(it.timestampMs)) }
-        .toSortedMap()
-        .entries
-        .toList()
-        .takeLast(7)
-        .map { (_, items) ->
-            val maxC = items.mapNotNull { it.temperatureC }.maxOrNull() ?: 0f
-            val converted = if (unit == TemperatureUnit.FAHRENHEIT) {
-                BatteryCalculators.celsiusToFahrenheit(maxC)
-            } else maxC
-            BarDatum(label = dayLabel.format(Date(items.first().timestampMs)), value = converted)
-        }
+    return withTemp.groupBy { dayKey.format(Date(it.timestampMs)) }.toSortedMap().entries.toList().takeLast(7).map { (_, items) ->
+        val maxC = items.mapNotNull { it.temperatureC }.maxOrNull() ?: 0f
+        val v = if (unit == TemperatureUnit.FAHRENHEIT) BatteryCalculators.celsiusToFahrenheit(maxC) else maxC
+        BarDatum(dayLabel.format(Date(items.first().timestampMs)), v)
+    }
 }
 
-private fun previewStatsBundle(): Triple<List<BatterySnapshot>, DrainAnalysis, TemperatureStats> {
+private fun previewStatsData(): Triple<List<BatterySnapshot>, DrainAnalysis, TemperatureStats> {
     val day = 86_400_000L
     val base = 1_735_400_000_000L
-    val snaps = (0..4).flatMap { d ->
+    val snaps = listOf(48, 72, 34, 62, 78, 44, 38).mapIndexed { i, drop ->
         listOf(
-            BatterySnapshot(0, base - (4 - d) * day, 90, BatteryChargeStatus.DISCHARGING, BatteryPlugType.NONE, 31f + d, 4150, -320.0, null, null, "Li-ion", true),
-            BatterySnapshot(0, base - (4 - d) * day + 3_600_000L * 8, 52 - d * 2, BatteryChargeStatus.DISCHARGING, BatteryPlugType.NONE, 34f + d, 3890, -280.0, null, null, "Li-ion", false)
+            BatterySnapshot(0, base - (6 - i) * day, 95, BatteryChargeStatus.DISCHARGING, BatteryPlugType.NONE, 33f + (i % 4), 4120, -320.0, null, null, "Li-ion", true),
+            BatterySnapshot(0, base - (6 - i) * day + 28_800_000L, 95 - drop, BatteryChargeStatus.DISCHARGING, BatteryPlugType.NONE, 35f + (i % 4), 3890, -280.0, null, null, "Li-ion", false)
         )
-    }
-    val drain = DrainAnalysis(3.2, 76.8, 8.4, 0.72, 0.65, 0.86, 88.4, -310.0, 4L * 3_600_000L + 12L * 60_000L, 11L * 3_600_000L, 52L * 60_000L, 14L * 3_600_000L)
-    val tempStats = TemperatureStats(33.4f, 28.0f, 39.2f, 33.0f, 35.8f, 31.6f, listOf(HistoryPoint(base - 4 * day, 31.0), HistoryPoint(base - 3 * day, 33.5), HistoryPoint(base - 2 * day, 35.2), HistoryPoint(base - 1 * day, 32.8), HistoryPoint(base, 33.4)))
+    }.flatten()
+    val drain = DrainAnalysis(3.2, 76.8, 11.2, 0.9, 0.8, 0.86, 84.0, -310.0, 4L * 3_600_000L + 5L * 60_000L, 11L * 3_600_000L, 52L * 60_000L, 14L * 3_600_000L)
+    val tempStats = TemperatureStats(33.4f, 28.1f, 39.2f, 32.6f, 35.8f, 31.6f, listOf(HistoryPoint(base - 4 * day, 31.0), HistoryPoint(base - 3 * day, 33.5), HistoryPoint(base - 2 * day, 35.2), HistoryPoint(base - 1 * day, 32.8), HistoryPoint(base, 33.4)))
     return Triple(snaps, drain, tempStats)
 }
 
-private fun previewOvernightResult() = OvernightDrainTest(
-    startTimeMs = 1_735_400_000_000L - 7L * 3_600_000L,
-    endTimeMs = 1_735_400_000_000L,
-    startLevelPercent = 85,
-    endLevelPercent = 79,
-    startTempC = 30.0f,
-    endTempC = 27.5f,
-    deepSleepPercent = 89.2,
-    isActive = false
-)
+private fun previewOvernight() = OvernightDrainTest(0, 1_735_400_000_000L - 7L * 3_600_000L, 1_735_400_000_000L, 85, 79, 30f, 27.5f, deepSleepPercent = 84.0, isActive = false)
 
 @Preview(showBackground = true, name = "Stats — Dark")
 @Composable
 private fun StatsDarkPreview() {
-    val (snaps, drain, tempStats) = previewStatsBundle()
-    BatteryPilotTheme(darkTheme = true) {
-        StatisticsContent(TimeRangeFilter.LAST_7_DAYS, {}, TemperatureUnit.CELSIUS, snaps, drain, tempStats, previewOvernightResult(), {})
-    }
+    val (s, d, t) = previewStatsData()
+    BatteryPilotTheme(darkTheme = true) { StatisticsContent(TimeRangeFilter.LAST_7_DAYS, {}, TemperatureUnit.CELSIUS, s, d, t, previewOvernight(), {}) }
 }
 
 @Preview(showBackground = true, name = "Stats — Light")
 @Composable
 private fun StatsLightPreview() {
-    val (snaps, drain, tempStats) = previewStatsBundle()
-    BatteryPilotTheme(darkTheme = false) {
-        StatisticsContent(TimeRangeFilter.LAST_7_DAYS, {}, TemperatureUnit.CELSIUS, snaps, drain, tempStats, previewOvernightResult(), {})
-    }
+    val (s, d, t) = previewStatsData()
+    BatteryPilotTheme(darkTheme = false) { StatisticsContent(TimeRangeFilter.LAST_7_DAYS, {}, TemperatureUnit.CELSIUS, s, d, t, previewOvernight(), {}) }
 }
 
 @Preview(showBackground = true, locale = "bn", name = "Stats — Bengali")
 @Composable
 private fun StatsBengaliPreview() {
-    val (snaps, drain, tempStats) = previewStatsBundle()
-    BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) {
-        StatisticsContent(TimeRangeFilter.LAST_7_DAYS, {}, TemperatureUnit.CELSIUS, snaps, drain, tempStats, previewOvernightResult(), {})
-    }
+    val (s, d, t) = previewStatsData()
+    BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) { StatisticsContent(TimeRangeFilter.LAST_7_DAYS, {}, TemperatureUnit.CELSIUS, s, d, t, previewOvernight(), {}) }
 }

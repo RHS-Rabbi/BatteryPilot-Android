@@ -54,6 +54,7 @@ import com.batterypilot.app.presentation.components.StatTile
 import com.batterypilot.app.presentation.components.StatTileRow
 import com.batterypilot.app.presentation.theme.BatteryPilotTheme
 import com.batterypilot.app.presentation.theme.BpDimens
+import com.batterypilot.app.presentation.theme.LocalBpColors
 import com.batterypilot.app.util.calculator.BatteryCalculators
 import com.batterypilot.app.util.constants.BatteryConstants
 import com.batterypilot.app.util.formatter.BatteryFormatters
@@ -101,15 +102,9 @@ fun ChargingScreen(container: AppContainer) {
         chargerTests = chargerTests,
         testLabel = testLabel,
         onTestLabelChange = { testLabel = it },
-        onToggleRepeatingAlarm = { enabled ->
-            scope.launch { container.preferencesRepository.setRepeatingLimitAlarmEnabled(enabled) }
-        },
-        onSelectLimitPercent = { target ->
-            scope.launch { container.preferencesRepository.setChargeLimitAlarmPercent(target) }
-        },
-        onToggleAlertTarget = { target ->
-            scope.launch { container.preferencesRepository.toggleChargingAlert(target) }
-        },
+        onToggleRepeatingAlarm = { scope.launch { container.preferencesRepository.setRepeatingLimitAlarmEnabled(it) } },
+        onSelectLimitPercent = { scope.launch { container.preferencesRepository.setChargeLimitAlarmPercent(it) } },
+        onToggleAlertTarget = { scope.launch { container.preferencesRepository.toggleChargingAlert(it) } },
         onStartChargerTest = {
             scope.launch {
                 val snap = container.batteryManagerReader.readSnapshot(prefs = prefs)
@@ -123,9 +118,7 @@ fun ChargingScreen(container: AppContainer) {
                 container.batteryRepository.stopChargerTest(snap)
             }
         },
-        onDeleteChargerTest = { id ->
-            scope.launch { container.batteryRepository.deleteChargerTest(id) }
-        }
+        onDeleteChargerTest = { scope.launch { container.batteryRepository.deleteChargerTest(it) } }
     )
 }
 
@@ -151,25 +144,26 @@ internal fun ChargingContent(
     onStopChargerTest: () -> Unit,
     onDeleteChargerTest: (Long) -> Unit
 ) {
+    val bpColors = LocalBpColors.current
     val isCharging = snapshot.status == BatteryChargeStatus.CHARGING
-    val speedCategory = BatteryCalculators.classifyChargingSpeed(snapshot.powerWatts, snapshot.plugType)
     val notAvailable = stringResource(R.string.label_not_available)
+    val speedCategory = BatteryCalculators.classifyChargingSpeed(snapshot.powerWatts, snapshot.plugType)
     val etaLabel = when {
-        !isCharging -> stringResource(R.string.status_not_charging)
-        etaMinutes == null -> "ETA N/A"
-        etaMinutes >= 60 -> "${etaMinutes / 60}h ${etaMinutes % 60}m to full"
-        else -> "${etaMinutes}m to full"
+        !isCharging -> "${snapshot.levelPercent}% · ${stringResource(R.string.status_not_charging)}"
+        etaMinutes == null -> "${snapshot.levelPercent}% · ETA N/A"
+        etaMinutes >= 60 -> "${snapshot.levelPercent}% · full in ${etaMinutes / 60}h ${etaMinutes % 60}m"
+        else -> "${snapshot.levelPercent}% · full in $etaMinutes min"
     }
     val powerPrimary = snapshot.powerWatts?.let { String.format(Locale.US, "%.1f W", it) } ?: "N/A"
     val latestSession = activeSession ?: sessions.firstOrNull()
     val powerBars = remember(sessions) {
         sessions
             .filter { (it.averagePowerWatts ?: 0.0) > 0.0 }
-            .take(7)
+            .take(6)
             .reversed()
             .mapIndexed { idx, s ->
                 BarDatum(
-                    label = BatteryFormatters.formatTimestamp(s.startTimeMs, "d/M").ifBlank { "S${idx + 1}" },
+                    label = "S${idx + 1}",
                     value = (s.averagePowerWatts ?: 0.0).toFloat()
                 )
             }
@@ -186,47 +180,39 @@ internal fun ChargingContent(
         verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
     ) {
         PageHeader(
-            title = stringResource(R.string.charging_title),
-            subtitle = if (isCharging) "${speedCategory.name.replace("_", " ")} · ${snapshot.levelPercent}%" else "Charger disconnected · ${snapshot.levelPercent}%"
+            title = "Charging",
+            subtitle = if (isCharging) speedCategory.name.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() } else "Not charging"
         )
 
-        CleanSectionCard {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                BatteryRing(
-                    progress = snapshot.levelPercent / 100f,
-                    primaryText = powerPrimary,
-                    secondaryText = etaLabel,
-                    isCharging = isCharging,
-                    isWarning = (snapshot.temperatureC ?: 0f) >= 42f,
-                    size = BpDimens.RingSize
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Note: BatteryPilot alerts you at target levels but cannot physically cut off charging hardware on standard Android devices.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        Spacer(modifier = Modifier.height(2.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            BatteryRing(
+                progress = snapshot.levelPercent / 100f,
+                primaryText = powerPrimary,
+                secondaryText = etaLabel,
+                isCharging = isCharging,
+                isWarning = false,
+                size = BpDimens.RingSize
+            )
         }
+        Spacer(modifier = Modifier.height(4.dp))
 
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = stringResource(R.string.label_current),
-                    value = snapshot.currentMa?.let { BatteryFormatters.formatCurrentMa(it) } ?: notAvailable,
-                    caption = "Live estimate",
+                    label = "Current",
+                    value = snapshot.currentMa?.let { String.format(Locale.US, "%.0f mA", kotlin.math.abs(it)) } ?: notAvailable,
                     animateValue = true,
                     modifier = mod
                 )
             },
             right = { mod ->
                 StatTile(
-                    label = stringResource(R.string.label_voltage),
+                    label = "Voltage",
                     value = snapshot.voltageMv?.let { BatteryFormatters.formatVoltage(it) } ?: notAvailable,
-                    caption = stringResource(R.string.source_measured),
                     modifier = mod
                 )
             }
@@ -235,9 +221,9 @@ internal fun ChargingContent(
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = stringResource(R.string.label_temperature),
+                    label = "Temperature",
                     value = snapshot.temperatureC?.let { BatteryFormatters.formatTemperature(it, temperatureUnit) } ?: notAvailable,
-                    isWarning = (snapshot.temperatureC ?: 0f) >= 42f,
+                    valueColor = if (snapshot.temperatureC != null) bpColors.warningOrange else null,
                     animateValue = true,
                     modifier = mod
                 )
@@ -246,47 +232,29 @@ internal fun ChargingContent(
                 StatTile(
                     label = "Duration",
                     value = latestSession?.let { BatteryFormatters.formatDuration(it.durationMs) } ?: notAvailable,
-                    caption = if (activeSession != null) "Active session" else "Last session",
                     modifier = mod
                 )
             }
         )
 
-        StatTileRow(
-            left = { mod ->
-                StatTile(
-                    label = "Alarm Level",
-                    value = "$chargeLimitAlarmPercent%",
-                    caption = if (repeatingLimitAlarmEnabled) "Repeat ON" else "Repeat OFF",
-                    modifier = mod
-                )
-            },
-            right = { mod ->
-                StatTile(
-                    label = "Start %",
-                    value = latestSession?.let { "${it.startLevelPercent}%" } ?: notAvailable,
-                    caption = latestSession?.let { "Ended ${it.endLevelPercent}%" },
-                    modifier = mod
-                )
-            }
-        )
+        // Exact 2-row summary card matching Charging_9a591963.png
+        CleanSectionCard {
+            MetricRowItem("Alarm at", "$chargeLimitAlarmPercent%")
+            MetricRowItem("Started at", latestSession?.let { "${it.startLevelPercent}%" } ?: notAvailable)
+        }
 
         BarChartCard(
-            title = "Charging Power History",
-            subtitle = "Avg watts per session",
+            title = "Charging power",
             data = powerBars,
             unitLabel = "W"
         )
 
-        CleanSectionCard(title = "Repeating Charge-Limit Alarm") {
+        // Below-fold controls
+        CleanSectionCard(title = "Repeating charge-limit alarm") {
             SettingRow(
-                title = "Repeat alarm every 5 min at limit",
-                subtitle = "Snooze or dismiss directly from the alert notification",
-                trailing = {
-                    Switch(checked = repeatingLimitAlarmEnabled, onCheckedChange = onToggleRepeatingAlarm)
-                }
+                title = "Repeat every 5 min at limit",
+                trailing = { Switch(checked = repeatingLimitAlarmEnabled, onCheckedChange = onToggleRepeatingAlarm) }
             )
-            Spacer(modifier = Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(70, 75, 80, 85, 90, 95, 100).forEach { target ->
                     FilterChip(
@@ -299,17 +267,14 @@ internal fun ChargingContent(
             }
         }
 
-        CleanSectionCard(
-            title = "Charger & Cable Comparison Test",
-            meta = if (activeChargerTest != null) "Recording" else "${chargerTests.size} saved"
-        ) {
+        CleanSectionCard(title = "Charger & cable test", meta = if (activeChargerTest != null) "Recording" else "${chargerTests.size} saved") {
             if (activeChargerTest != null) {
                 MetricRowItem("Testing", activeChargerTest.label)
                 MetricRowItem("Average power", activeChargerTest.averagePowerWatts?.let { BatteryFormatters.formatPowerWatts(it) } ?: notAvailable)
                 MetricRowItem("Peak current", activeChargerTest.peakCurrentMa?.let { BatteryFormatters.formatCurrentMa(it) } ?: notAvailable)
                 MetricRowItem("Temp rise", activeChargerTest.tempRiseC?.let { String.format(Locale.US, "%+.1f °C", it) } ?: notAvailable)
                 Spacer(modifier = Modifier.height(10.dp))
-                PrimaryPillButton(text = "Stop & Save Comparison", onClick = onStopChargerTest)
+                PrimaryPillButton(text = "Stop & save comparison", onClick = onStopChargerTest)
             } else {
                 OutlinedTextField(
                     value = testLabel,
@@ -320,39 +285,32 @@ internal fun ChargingContent(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                SecondaryPillButton(text = "Start Comparison Test", onClick = onStartChargerTest)
+                SecondaryPillButton(text = "Start comparison test", onClick = onStartChargerTest)
             }
-
             if (chargerTests.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 chargerTests.filter { !it.isActive }.take(8).forEach { item ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = BpDimens.MinTouchTarget)
-                            .padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = BpDimens.MinTouchTarget),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(item.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                             Text(
-                                "${item.averagePowerWatts?.let { BatteryFormatters.formatPowerWatts(it) } ?: "N/A"} avg · Peak ${item.peakCurrentMa?.let { String.format(Locale.US, "%.0f mA", it) } ?: "N/A"} · ΔT ${item.tempRiseC?.let { String.format(Locale.US, "%+.1f°C", it) } ?: "N/A"}",
+                                "${item.averagePowerWatts?.let { BatteryFormatters.formatPowerWatts(it) } ?: "N/A"} avg · Peak ${item.peakCurrentMa?.let { String.format(Locale.US, "%.0f mA", it) } ?: "N/A"}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        TextButton(
-                            onClick = { onDeleteChargerTest(item.id) },
-                            modifier = Modifier.heightIn(min = BpDimens.MinTouchTarget)
-                        ) { Text("Remove") }
+                        TextButton(onClick = { onDeleteChargerTest(item.id) }) { Text("Remove") }
                     }
                 }
             }
         }
 
         CleanSectionCard(title = stringResource(R.string.section_charging_alerts)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BatteryConstants.CHARGING_ALERT_TARGETS.forEach { target ->
                     FilterChip(
                         selected = enabledChargingAlerts.contains(target),
@@ -366,13 +324,9 @@ internal fun ChargingContent(
 
         CleanSectionCard(title = stringResource(R.string.section_session_history), meta = "${sessions.size} recorded") {
             if (sessions.isEmpty()) {
-                Text(
-                    stringResource(R.string.empty_charging_sessions),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(stringResource(R.string.empty_charging_sessions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                sessions.take(12).forEach { s ->
+                sessions.take(10).forEach { s ->
                     MetricRowItem(
                         label = "${BatteryFormatters.formatTimestamp(s.startTimeMs, "dd MMM HH:mm")} · ${s.startLevelPercent}%→${s.endLevelPercent}%",
                         value = "${BatteryFormatters.formatDuration(s.durationMs)} · ${s.averagePowerWatts?.let { BatteryFormatters.formatPowerWatts(it) } ?: "N/A"}"
@@ -380,56 +334,30 @@ internal fun ChargingContent(
                 }
             }
         }
+
+        Text(
+            text = "BatteryPilot alerts you at target levels but cannot physically cut off charging hardware on standard Android devices.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
     }
 }
 
-private fun previewChargingSnapshot() = BatterySnapshot(
-    timestampMs = 1_735_400_000_000L,
-    levelPercent = 64,
-    status = BatteryChargeStatus.CHARGING,
-    plugType = BatteryPlugType.AC,
-    temperatureC = 35.8f,
-    voltageMv = 4210,
-    currentMa = 3200.0,
-    chargeCounterMah = 3100.0,
-    powerWatts = 13.5,
-    technology = "Li-ion",
-    isScreenOn = true
-)
-
-private fun previewChargingActiveSession() = ChargingSession(
-    startTimeMs = 1_735_400_000_000L - 22L * 60_000L,
-    endTimeMs = null,
-    startLevelPercent = 28,
-    endLevelPercent = 64,
-    plugType = BatteryPlugType.AC,
-    averageCurrentMa = 2900.0,
-    peakCurrentMa = 3400.0,
-    averageVoltageMv = 4190,
-    averagePowerWatts = 12.1,
-    maxTemperatureC = 36.4f,
-    averageTemperatureC = 35.0f,
-    accumulatedChargeMah = 1750.0,
-    estimatedFullCapacityMah = null,
-    speedCategory = ChargeSpeedCategory.FAST,
-    isActive = true,
-    usedHardwareChargeCounter = true
-)
-
-private fun previewChargingSessions(): List<ChargingSession> {
+private fun previewChSnap() = BatterySnapshot(0, 1_735_400_000_000L, 78, BatteryChargeStatus.CHARGING, BatteryPlugType.AC, 36.1f, 4120, 3450.0, 3100.0, 14.2, "Li-ion", true)
+private fun previewChActive() = ChargingSession(0, 1_735_400_000_000L - 42L * 60_000L, null, 32, 78, BatteryPlugType.AC, 2900.0, 3450.0, 4120, 14.2, 36.1f, 34.5f, 1750.0, null, ChargeSpeedCategory.FAST, true, true)
+private fun previewChSessions(): List<ChargingSession> {
     val now = 1_735_400_000_000L
-    return listOf(
-        ChargingSession(1, now - 86_400_000L * 3, now - 86_400_000L * 3 + 3_000_000L, 20, 80, BatteryPlugType.AC, 2400.0, 3100.0, 4120, 9.9, 36f, 34f, 2200.0, 4450.0, ChargeSpeedCategory.FAST, false, true),
-        ChargingSession(2, now - 86_400_000L * 2, now - 86_400_000L * 2 + 2_400_000L, 30, 85, BatteryPlugType.AC, 2900.0, 3500.0, 4180, 12.1, 37f, 35f, 2100.0, 4460.0, ChargeSpeedCategory.FAST, false, true),
-        ChargingSession(3, now - 86_400_000L, now - 86_400_000L + 2_800_000L, 22, 80, BatteryPlugType.AC, 2700.0, 3300.0, 4150, 11.2, 36.5f, 34.5f, 2150.0, 4440.0, ChargeSpeedCategory.FAST, false, true)
-    )
+    return listOf(14.2, 13.8, 12.1, 10.6, 8.9, 6.2).mapIndexed { i, w ->
+        ChargingSession(i.toLong() + 1, now - (6 - i) * 86_400_000L, now - (6 - i) * 86_400_000L + 2_400_000L, 32, 80, BatteryPlugType.AC, 2500.0, 3400.0, 4120, w, 36f, 34f, 1800.0, 3640.0, ChargeSpeedCategory.FAST, false, true)
+    }
 }
 
 @Preview(showBackground = true, name = "Charging — Dark")
 @Composable
 private fun ChargingDarkPreview() {
     BatteryPilotTheme(darkTheme = true) {
-        ChargingContent(previewChargingSnapshot(), TemperatureUnit.CELSIUS, previewChargingActiveSession(), previewChargingSessions(), 34, true, 80, setOf(20, 80, 90, 100), null, emptyList(), "", {}, {}, {}, {}, {}, {}, {})
+        ChargingContent(previewChSnap(), TemperatureUnit.CELSIUS, previewChActive(), previewChSessions(), 31, true, 80, setOf(20, 80, 90, 100), null, emptyList(), "", {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -437,7 +365,7 @@ private fun ChargingDarkPreview() {
 @Composable
 private fun ChargingLightPreview() {
     BatteryPilotTheme(darkTheme = false) {
-        ChargingContent(previewChargingSnapshot(), TemperatureUnit.CELSIUS, previewChargingActiveSession(), previewChargingSessions(), 34, true, 80, setOf(20, 80, 90, 100), null, emptyList(), "", {}, {}, {}, {}, {}, {}, {})
+        ChargingContent(previewChSnap(), TemperatureUnit.CELSIUS, previewChActive(), previewChSessions(), 31, true, 80, setOf(20, 80, 90, 100), null, emptyList(), "", {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -445,6 +373,6 @@ private fun ChargingLightPreview() {
 @Composable
 private fun ChargingBengaliPreview() {
     BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) {
-        ChargingContent(previewChargingSnapshot(), TemperatureUnit.CELSIUS, previewChargingActiveSession(), previewChargingSessions(), 34, true, 80, setOf(20, 80, 90, 100), null, emptyList(), "", {}, {}, {}, {}, {}, {}, {})
+        ChargingContent(previewChSnap(), TemperatureUnit.CELSIUS, previewChActive(), previewChSessions(), 31, true, 80, setOf(20, 80, 90, 100), null, emptyList(), "", {}, {}, {}, {}, {}, {}, {})
     }
 }

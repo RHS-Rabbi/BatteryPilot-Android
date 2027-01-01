@@ -11,28 +11,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.batterypilot.app.R
 import com.batterypilot.app.di.AppContainer
 import com.batterypilot.app.domain.model.DeviceCapabilities
+import com.batterypilot.app.presentation.components.BatteryRing
 import com.batterypilot.app.presentation.components.CleanSectionCard
 import com.batterypilot.app.presentation.components.PageHeader
 import com.batterypilot.app.presentation.components.PrimaryPillButton
-import com.batterypilot.app.presentation.components.SecondaryPillButton
 import com.batterypilot.app.presentation.components.SecondaryTopBar
+import com.batterypilot.app.presentation.components.SettingRow
 import com.batterypilot.app.presentation.theme.BatteryPilotTheme
 import com.batterypilot.app.presentation.theme.BpDimens
 import com.batterypilot.app.service.monitoring.BatteryMonitorForegroundService
@@ -80,6 +83,9 @@ fun OnboardingScreen(
             }
             context.startActivity(intent)
         },
+        onOpenUsageAccess = {
+            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        },
         onContinue = {
             scope.launch {
                 container.preferencesRepository.setOnboardingCompleted(true)
@@ -95,120 +101,102 @@ internal fun OnboardingContent(
     onBack: (() -> Unit)?,
     onEnableService: () -> Unit,
     onOpenBatterySettings: () -> Unit,
+    onOpenUsageAccess: () -> Unit,
     onContinue: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                horizontal = BpDimens.ScreenHorizontalPadding,
-                vertical = BpDimens.ScreenVerticalPadding
-            ),
-        verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
-    ) {
-        if (onBack != null) {
-            SecondaryTopBar(
-                title = stringResource(R.string.onboarding_title),
-                subtitle = "OEM guide & offline permissions",
-                onBack = onBack
-            )
-        } else {
-            Spacer(modifier = Modifier.height(8.dp))
-            PageHeader(
-                title = stringResource(R.string.onboarding_title),
-                subtitle = "100% offline battery monitoring for Android 8.0+"
-            )
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = BpDimens.ScreenHorizontalPadding, vertical = 14.dp)
+            ) {
+                PrimaryPillButton(text = if (onBack != null) "Done" else "Get started", onClick = onContinue)
+            }
         }
-
-        Text(
-            text = "Zero accounts, zero ads, zero internet permission. All battery logs stay strictly on your device.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        CleanSectionCard(title = "Optional Background Monitoring") {
-            Text(
-                text = "On Android 8+, static power receivers cannot be relied upon for charging alerts. Enabling the optional event-driven foreground service shows a quiet persistent notification (mA, W, temperature) with zero wake locks.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            SecondaryPillButton(
-                text = "Enable Live Background Service",
-                onClick = onEnableService
-            )
-        }
-
-        CleanSectionCard(title = "OEM Battery Guide (${capabilities.manufacturer})") {
-            capabilities.notes.forEach { note ->
-                Text(
-                    text = "• $note",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 3.dp)
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = BpDimens.ScreenHorizontalPadding,
+                    vertical = BpDimens.ScreenVerticalPadding
+                ),
+            verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
+        ) {
+            if (onBack != null) {
+                SecondaryTopBar(
+                    title = "Welcome",
+                    subtitle = "Private, offline battery monitor",
+                    onBack = onBack
+                )
+            } else {
+                PageHeader(
+                    title = "Welcome",
+                    subtitle = "Private, offline battery monitor"
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            SecondaryPillButton(
-                text = "Open App Battery Settings",
-                onClick = onOpenBatterySettings
-            )
-        }
 
-        CleanSectionCard(title = "Permissions Explanation") {
-            Text(
-                text = "• Notifications (Android 13+): Charging alerts, repeating alarm & live monitor.\n• Foreground Service: Only active when enabled above.\n• Usage Access (optional): Screen-Time view only; never per-app battery usage.\n• INTERNET: Not requested.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+            Spacer(modifier = Modifier.height(2.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                BatteryRing(
+                    progress = 1f,
+                    primaryText = "BP",
+                    secondaryText = "BatteryPilot",
+                    size = BpDimens.RingSize
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
 
-        Spacer(modifier = Modifier.height(4.dp))
-        PrimaryPillButton(
-            text = stringResource(R.string.action_continue_dashboard),
-            onClick = onContinue
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+            // Exact Permissions card matching Onboarding_97018198.png
+            CleanSectionCard(title = "Permissions") {
+                SettingRow("Notifications", valueText = "For alerts", onClick = onEnableService)
+                SettingRow("Battery optimization", valueText = "Reliable monitoring", onClick = onOpenBatterySettings)
+                SettingRow("Usage access", valueText = "Optional", onClick = onOpenUsageAccess)
+            }
+
+            // Exact Privacy note matching Onboarding_97018198.png
+            CleanSectionCard {
+                Text(
+                    text = "No account, no ads, no tracking. Your data stays on this phone.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            if (capabilities.notes.isNotEmpty()) {
+                CleanSectionCard(title = "OEM guide (${capabilities.manufacturer})") {
+                    capabilities.notes.forEach { note ->
+                        Text(
+                            text = "• $note",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
-private fun sampleCapabilities() = DeviceCapabilities(
-    model = "Sample Phone",
-    manufacturer = "Sample OEM",
-    androidVersion = "14",
-    sdkInt = 34,
-    supportsCurrentNow = true,
-    supportsCurrentAverage = true,
-    supportsChargeCounter = true,
-    supportsCycleCountApi = true,
-    isDualCellFastChargeLikely = false,
-    notes = listOf(
-        "Allow unrestricted background battery use if you enable alerts.",
-        "Pin BatteryPilot in Recents on aggressive OEM skins."
-    )
-)
+private fun sampleCaps() = DeviceCapabilities("Sample Phone", "Sample OEM", "14", 34, true, true, true, true, false, listOf("Allow unrestricted background use if alerts are enabled."))
 
 @Preview(showBackground = true, name = "Onboarding — Dark")
 @Composable
-private fun OnboardingDarkPreview() {
-    BatteryPilotTheme(darkTheme = true) {
-        OnboardingContent(sampleCapabilities(), null, {}, {}, {})
-    }
-}
+private fun OnboardingDarkPreview() { BatteryPilotTheme(darkTheme = true) { OnboardingContent(sampleCaps(), null, {}, {}, {}, {}) } }
 
 @Preview(showBackground = true, name = "Onboarding — Light")
 @Composable
-private fun OnboardingLightPreview() {
-    BatteryPilotTheme(darkTheme = false) {
-        OnboardingContent(sampleCapabilities(), null, {}, {}, {})
-    }
-}
+private fun OnboardingLightPreview() { BatteryPilotTheme(darkTheme = false) { OnboardingContent(sampleCaps(), null, {}, {}, {}, {}) } }
 
 @Preview(showBackground = true, locale = "bn", name = "Onboarding — Bengali")
 @Composable
-private fun OnboardingBengaliPreview() {
-    BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) {
-        OnboardingContent(sampleCapabilities(), null, {}, {}, {})
-    }
-}
+private fun OnboardingBengaliPreview() { BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) { OnboardingContent(sampleCaps(), null, {}, {}, {}, {}) } }

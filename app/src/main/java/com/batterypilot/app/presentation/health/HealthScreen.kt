@@ -39,7 +39,6 @@ import com.batterypilot.app.presentation.components.BarChartCard
 import com.batterypilot.app.presentation.components.BarDatum
 import com.batterypilot.app.presentation.components.BatteryRing
 import com.batterypilot.app.presentation.components.CleanSectionCard
-import com.batterypilot.app.presentation.components.MetricRowItem
 import com.batterypilot.app.presentation.components.PageHeader
 import com.batterypilot.app.presentation.components.PrimaryPillButton
 import com.batterypilot.app.presentation.components.SecondaryPillButton
@@ -63,8 +62,6 @@ fun HealthScreen(container: AppContainer) {
     val completedCapSessions by container.batteryRepository.observeCompletedCapacitySessions()
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val cumulativeChargedPct by container.batteryRepository.observeCumulativeChargedPercent()
-        .collectAsStateWithLifecycle(initialValue = 0.0)
-    val todayChargedPct by container.batteryRepository.observeTodayChargedPercent()
         .collectAsStateWithLifecycle(initialValue = 0.0)
 
     val detectedDesignMah = remember { container.batteryManagerReader.readSystemDesignCapacityMah() }
@@ -94,7 +91,6 @@ fun HealthScreen(container: AppContainer) {
         health = health,
         hardwareCycleCount = snapshot.hardwareCycleCount,
         cumulativeChargedPct = cumulativeChargedPct,
-        todayChargedPct = todayChargedPct,
         capacityInput = capacityInput,
         replacementDateMs = prefs.batteryReplacementDateMs,
         capabilities = capabilities,
@@ -104,9 +100,7 @@ fun HealthScreen(container: AppContainer) {
             scope.launch { container.preferencesRepository.setDesignCapacityMah(parsed) }
         },
         onMarkReplaced = {
-            scope.launch {
-                container.preferencesRepository.setBatteryReplacementDate(System.currentTimeMillis())
-            }
+            scope.launch { container.preferencesRepository.setBatteryReplacementDate(System.currentTimeMillis()) }
         }
     )
 }
@@ -116,7 +110,6 @@ internal fun HealthContent(
     health: BatteryHealthEstimate,
     hardwareCycleCount: Int?,
     cumulativeChargedPct: Double,
-    todayChargedPct: Double,
     capacityInput: String,
     replacementDateMs: Long?,
     capabilities: DeviceCapabilities,
@@ -128,10 +121,12 @@ internal fun HealthContent(
         bucketCapacityByMonth(health.capacityHistoryPoints)
     }
     val equivalentCycles = BatteryCalculators.calculateEquivalentCycles(cumulativeChargedPct)
-    val confidenceLabel = health.confidence.name.replace("_", " ")
-    val healthProgress = ((health.healthPercent ?: 0.0) / 100.0).toFloat()
-    val isLowHealth = (health.healthPercent ?: 100.0) < 80.0
+    val confidenceLabel = health.confidence.name.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
     val notAvailable = stringResource(R.string.label_not_available)
+
+    val cycleTileLabel = if (hardwareCycleCount != null) "Cycles (OS)" else "Cycles (est.)"
+    val cycleTileValue = hardwareCycleCount?.toString()
+        ?: if (equivalentCycles > 0.0) String.format(Locale.US, "%.0f", equivalentCycles) else notAvailable
 
     Column(
         modifier = Modifier
@@ -144,50 +139,38 @@ internal fun HealthContent(
         verticalArrangement = Arrangement.spacedBy(BpDimens.SectionSpacing)
     ) {
         PageHeader(
-            title = stringResource(R.string.health_title),
-            subtitle = "Confidence: $confidenceLabel"
+            title = "Health",
+            subtitle = "$confidenceLabel confidence"
         )
 
-        CleanSectionCard {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                BatteryRing(
-                    progress = healthProgress,
-                    primaryText = health.healthPercent?.let { BatteryFormatters.formatPercent(it) } ?: "N/A",
-                    secondaryText = confidenceLabel,
-                    isCharging = false,
-                    isWarning = isLowHealth,
-                    size = BpDimens.RingSize
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Formula: (Estimated Full Charge ÷ Design Capacity) × 100",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        Spacer(modifier = Modifier.height(2.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            BatteryRing(
+                progress = ((health.healthPercent ?: 0.0) / 100.0).toFloat(),
+                primaryText = health.healthPercent?.let { BatteryFormatters.formatPercent(it, 0) } ?: "N/A",
+                secondaryText = "Estimated health",
+                isCharging = false,
+                isWarning = (health.healthPercent ?: 100.0) < 80.0,
+                size = BpDimens.RingSize
+            )
         }
+        Spacer(modifier = Modifier.height(4.dp))
 
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = stringResource(R.string.label_estimated_capacity),
-                    value = health.estimatedFullCapacityMah
-                        ?.takeIf { it > 0.0 }
-                        ?.let { BatteryFormatters.formatCapacityMah(it) } ?: notAvailable,
-                    caption = health.estimatedCapacitySource.name.lowercase().replaceFirstChar { it.uppercase() },
+                    label = "Full charge (est.)",
+                    value = health.estimatedFullCapacityMah?.takeIf { it > 0.0 }?.let { BatteryFormatters.formatCapacityMah(it) } ?: notAvailable,
                     modifier = mod
                 )
             },
             right = { mod ->
                 StatTile(
-                    label = stringResource(R.string.label_design_capacity),
-                    value = health.designCapacityMah
-                        ?.takeIf { it > 0.0 }
-                        ?.let { BatteryFormatters.formatCapacityMah(it) } ?: notAvailable,
-                    caption = health.designCapacitySource.name.lowercase().replaceFirstChar { it.uppercase() },
+                    label = "Design (${health.designCapacitySource.name.lowercase()})",
+                    value = health.designCapacityMah?.takeIf { it > 0.0 }?.let { BatteryFormatters.formatCapacityMah(it) } ?: notAvailable,
                     modifier = mod
                 )
             }
@@ -196,70 +179,33 @@ internal fun HealthContent(
         StatTileRow(
             left = { mod ->
                 StatTile(
-                    label = "Cycles (OS)",
-                    value = hardwareCycleCount?.toString() ?: notAvailable,
-                    caption = "Est. ${String.format(Locale.US, "%.1f", equivalentCycles)} eq.",
+                    label = cycleTileLabel,
+                    value = cycleTileValue,
                     modifier = mod
                 )
             },
             right = { mod ->
                 StatTile(
-                    label = stringResource(R.string.label_sessions_analyzed),
+                    label = "Sessions used",
                     value = "${health.validSessionCount}",
-                    caption = "${health.totalAnalyzedDeltaPercent}% total gain",
                     modifier = mod
                 )
             }
         )
 
         BarChartCard(
-            title = "6-Month Capacity Trend",
-            subtitle = "mAh estimate",
+            title = "Capacity trend, 6 months",
             data = sixMonthBars,
             unitLabel = "mAh"
         )
 
-        CleanSectionCard(title = "Health Breakdown") {
-            MetricRowItem(
-                label = stringResource(R.string.label_remaining_capacity),
-                value = health.remainingCapacityMah?.takeIf { it > 0.0 }?.let { BatteryFormatters.formatCapacityMah(it) } ?: notAvailable,
-                sourceTag = DataSourceTag.ESTIMATED
-            )
-            MetricRowItem(
-                label = stringResource(R.string.label_degradation),
-                value = health.degradationPercent?.let { BatteryFormatters.formatPercent(it) } ?: notAvailable,
-                sourceTag = DataSourceTag.ESTIMATED
-            )
-            MetricRowItem(
-                label = "Estimated equivalent cycles",
-                value = String.format(Locale.US, "%.2f cycles", equivalentCycles),
-                sourceTag = DataSourceTag.ESTIMATED
-            )
-            MetricRowItem(
-                label = "Cumulative charge added",
-                value = String.format(Locale.US, "%.0f%%", cumulativeChargedPct)
-            )
-            MetricRowItem(
-                label = "Today charge accumulation",
-                value = String.format(Locale.US, "%.0f%%", todayChargedPct)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Android does not expose true full-charge capacity directly on most devices. Cycle count from OS is only available on Android 14+ when supported by firmware.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        CleanSectionCard(
-            title = stringResource(R.string.section_design_capacity_config),
-            meta = stringResource(R.string.source_manual)
-        ) {
+        // Below-fold design capacity editor & replacement tracker
+        CleanSectionCard(title = stringResource(R.string.section_design_capacity_config)) {
             OutlinedTextField(
                 value = capacityInput,
                 onValueChange = onCapacityInputChange,
                 label = { Text("Design capacity (mAh)") },
-                placeholder = { Text(if (capabilities.isDualCellFastChargeLikely) "e.g. 4000" else "e.g. 5000") },
+                placeholder = { Text("e.g. 4000") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -272,7 +218,7 @@ internal fun HealthContent(
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryPillButton(
-                    text = "Mark Replaced",
+                    text = "Mark replaced",
                     onClick = onMarkReplaced,
                     modifier = Modifier.weight(1f)
                 )
@@ -280,21 +226,29 @@ internal fun HealthContent(
             if (replacementDateMs != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Battery replacement date: ${BatteryFormatters.formatTimestamp(replacementDateMs, "dd MMM yyyy")}",
+                    text = "Replaced: ${BatteryFormatters.formatTimestamp(replacementDateMs, "dd MMM yyyy")}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
+        CleanSectionCard {
+            Text(
+                text = "Formula: Health (%) = (Estimated Full Charge ÷ Design Capacity) × 100. Hardware cycle count is only exposed on Android 14+ when supported by firmware.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
         if (capabilities.notes.isNotEmpty()) {
-            CleanSectionCard(title = "Device Compatibility (${capabilities.model})") {
+            CleanSectionCard(title = "Device notes (${capabilities.model})") {
                 capabilities.notes.forEach { note ->
                     Text(
                         text = "• $note",
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 3.dp)
+                        modifier = Modifier.padding(vertical = 2.dp)
                     )
                 }
             }
@@ -313,8 +267,7 @@ private fun bucketCapacityByMonth(points: List<HistoryPoint>): List<BarDatum> {
         .toList()
         .takeLast(6)
         .map { (_, items) ->
-            val avg = items.map { it.value }.average().toFloat()
-            BarDatum(label = fmt.format(Date(items.first().timestampMs)), value = avg)
+            BarDatum(fmt.format(Date(items.first().timestampMs)), items.map { it.value }.average().toFloat())
         }
 }
 
@@ -322,47 +275,26 @@ private fun previewHealthEstimate(): BatteryHealthEstimate {
     val now = 1_735_400_000_000L
     val monthMs = 30L * 24 * 3_600_000L
     return BatteryHealthEstimate(
-        designCapacityMah = 5000.0,
-        designCapacitySource = DataSourceTag.MANUAL,
-        estimatedFullCapacityMah = 4480.0,
-        estimatedCapacitySource = DataSourceTag.ESTIMATED,
-        healthPercent = 89.6,
-        remainingCapacityMah = 3490.0,
-        confidence = ConfidenceLevel.HIGH,
-        validSessionCount = 14,
-        totalAnalyzedDeltaPercent = 640,
-        degradationPercent = 10.4,
+        designCapacityMah = 4000.0, designCapacitySource = DataSourceTag.MANUAL,
+        estimatedFullCapacityMah = 3640.0, estimatedCapacitySource = DataSourceTag.ESTIMATED,
+        healthPercent = 91.0, remainingCapacityMah = 2839.0, confidence = ConfidenceLevel.MEDIUM,
+        validSessionCount = 14, totalAnalyzedDeltaPercent = 640, degradationPercent = 9.0,
         capacityHistoryPoints = listOf(
-            HistoryPoint(now - 5 * monthMs, 4680.0),
-            HistoryPoint(now - 4 * monthMs, 4640.0),
-            HistoryPoint(now - 3 * monthMs, 4600.0),
-            HistoryPoint(now - 2 * monthMs, 4560.0),
-            HistoryPoint(now - 1 * monthMs, 4510.0),
-            HistoryPoint(now, 4480.0)
+            HistoryPoint(now - 5 * monthMs, 3800.0), HistoryPoint(now - 4 * monthMs, 3770.0),
+            HistoryPoint(now - 3 * monthMs, 3740.0), HistoryPoint(now - 2 * monthMs, 3700.0),
+            HistoryPoint(now - 1 * monthMs, 3670.0), HistoryPoint(now, 3640.0)
         ),
-        hardwareCycleCount = 248,
-        replacementDateEpochMs = null
+        hardwareCycleCount = null, replacementDateEpochMs = null
     )
 }
 
-private fun previewHealthCapabilities() = DeviceCapabilities(
-    model = "Preview Device",
-    manufacturer = "Sample OEM",
-    androidVersion = "14",
-    sdkInt = 34,
-    supportsCurrentNow = true,
-    supportsCurrentAverage = true,
-    supportsChargeCounter = true,
-    supportsCycleCountApi = true,
-    isDualCellFastChargeLikely = false,
-    notes = listOf("Preview-only sample data shown in design mode.")
-)
+private fun previewCaps() = DeviceCapabilities("Preview Device", "Sample OEM", "14", 34, true, true, true, true, false, emptyList())
 
 @Preview(showBackground = true, name = "Health — Dark")
 @Composable
 private fun HealthDarkPreview() {
     BatteryPilotTheme(darkTheme = true) {
-        HealthContent(previewHealthEstimate(), 248, 24500.0, 42.0, "5000", null, previewHealthCapabilities(), {}, {}, {})
+        HealthContent(previewHealthEstimate(), null, 21200.0, "4000", null, previewCaps(), {}, {}, {})
     }
 }
 
@@ -370,7 +302,7 @@ private fun HealthDarkPreview() {
 @Composable
 private fun HealthLightPreview() {
     BatteryPilotTheme(darkTheme = false) {
-        HealthContent(previewHealthEstimate(), 248, 24500.0, 42.0, "5000", null, previewHealthCapabilities(), {}, {}, {})
+        HealthContent(previewHealthEstimate(), null, 21200.0, "4000", null, previewCaps(), {}, {}, {})
     }
 }
 
@@ -378,6 +310,6 @@ private fun HealthLightPreview() {
 @Composable
 private fun HealthBengaliPreview() {
     BatteryPilotTheme(darkTheme = true, useBengaliTypography = true) {
-        HealthContent(previewHealthEstimate(), 248, 24500.0, 42.0, "5000", null, previewHealthCapabilities(), {}, {}, {})
+        HealthContent(previewHealthEstimate(), null, 21200.0, "4000", null, previewCaps(), {}, {}, {})
     }
 }
